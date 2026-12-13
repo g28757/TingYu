@@ -6,6 +6,19 @@
 
 The first build fetches assets into `models`. After installation, the service reads the local files and transcribes audio without a cloud API. This source distribution excludes model weights, personal audio, training profiles and local logs.
 
+## Windows 在线安装包 · Windows online installer
+
+普通用户可下载 [GitHub 发行版](https://github.com/g28757/TingYu/releases/tag/v1.0.0) 或 [Gitee 发行版](https://gitee.com/g28757/TingYu/releases/tag/v1.0.0)。EXE 内含程序、Python 3.12.10 嵌入版、文本辅助程序、Silero VAD、Nearfield、CAM++、GTCRN、字音表、纠错词表及其许可说明。其余模型与运行库在安装时联网获取。语音识别模型的两个公开校准样例来自 SenseVoice 仓库，个人音频不进入安装包。
+
+The [GitHub](https://github.com/g28757/TingYu/releases/tag/v1.0.0) and [Gitee](https://gitee.com/g28757/TingYu/releases/tag/v1.0.0) installers include the app, embedded Python 3.12.10, the native helper, Silero VAD, Nearfield, CAM++, GTCRN, pronunciation tables, the spelling vocabulary and their notices. Other models and dependencies are downloaded at install time. The two calibration clips are public samples from the SenseVoice repository. Personal audio is excluded.
+
+1. 安装器核对固定版本的 PyPI 软件包和模型校验值。大模型按 2 MiB 分片下载，每个分片独立核验，完整文件再次验证。标点模型使用[相同哈希的 INT8 版本](https://huggingface.co/ranger810/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12-int8/tree/5cccf43af83e4fc50d1d55b8410312e87709be70)。MacBERT 在本地量化并核对输出。
+2. 管理员权限仅用于写入受保护的程序目录和维护服务。安装器对照内置 SHA-256 清单复制文件，并为发起安装的 Windows 账户创建快捷方式。
+
+Setup checks pinned PyPI wheels and model files. Large models are verified in 2 MiB blocks and again as complete files. The [INT8 punctuation download](https://huggingface.co/ranger810/sherpa-onnx-punct-ct-transformer-zh-en-vocab272727-2024-04-12-int8/tree/5cccf43af83e4fc50d1d55b8410312e87709be70) has the same hash as the source build. MacBERT is quantized and verified locally. Only the protected installation and service changes require administrator privileges. The elevated installer copies files against an embedded SHA-256 list. Shortcuts belong to the Windows account that started setup.
+
+[安装包构建说明 · Setup build](https://github.com/g28757/TingYu/tree/v1.0.0/installer) · [第三方组件 · Third-party components](https://github.com/g28757/TingYu/blob/v1.0.0/installer/ThirdParty.txt)
+
 ## 识别与检测 · Recognition and detection
 
 | 用途 / Role | 模型与来源 / Asset | 文件与执行设备 / Build input and preferred device |

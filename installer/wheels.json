@@ -1,0 +1,122 @@
+[
+  {
+    "file": "cffi-2.1.1-cp312-cp312-win_amd64.whl",
+    "size": 185919,
+    "sha256": "f53e442b08449d42821fa4a4fba000095af9f62742a500f978a9f557ec44339a",
+    "path": "d9/79/615cc094e2fb508cade7de88d3b4f6c4ec2bab695c97bce9153dc65aadf5/cffi-2.1.1-cp312-cp312-win_amd64.whl"
+  },
+  {
+    "file": "flatbuffers-26.12.11-py3-none-any.whl",
+    "size": 30962,
+    "sha256": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3",
+    "path": "e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl"
+  },
+  {
+    "file": "kaldi_native_fbank-1.23.3-cp312-cp312-win_amd64.whl",
+    "size": 432437,
+    "sha256": "078b0b05925212ac43d1dc6a47af16f3a27c56bcd11f718a52d3943e4fbe174f",
+    "path": "3b/2b/260b9fd448611f4ff4db671285585089e2fce626812f78c2e57dfedd4f0d/kaldi_native_fbank-1.23.3-cp312-cp312-win_amd64.whl"
+  },
+  {
+    "file": "numpy-2.5.5-cp312-cp312-win_amd64.whl",
+    "size": 12580189,
+    "sha256": "919eb420662b0b4ba34889df503f3d5329775b0c1d5f7e5f5af4fba8315b1e30",
+    "path": "d1/71/b1ce51834c21020d189332979d38ba7350eb6cd7ca8c8ec424a663b0ca6f/numpy-2.5.5-cp312-cp312-win_amd64.whl"
+  },
+  {
+    "file": "onnxruntime-1.32.0-cp312-cp312-win_amd64.whl",
+    "size": 16698767,
+    "sha256": "efe7456952c243a05a53d5b8732953625144642c2f3989094277f6217f0c0c40",
+    "path": "a9/3e/27039badc39a1b01628b6b40b1ff1bf4a886e6dfb2f311c483606b7c86f7/onnxruntime-1.32.0-cp312-cp312-win_amd64.whl"
+  },
+  {
+    "file": "opencc_python_reimplemented-0.1.7-py2.py3-none-any.whl",
+    "size": 481813,
+    "sha256": "41b3b92943c7bed291f448e9c7fad4b577c8c2eae30fcfe5a74edf8818493aa6",
+    "path": "30/6b/055b7806f320cc8f2cdf23c5f70221c0dc1683fca9ffaf76dfc2ad4b91b6/opencc_python_reimplemented-0.1.7-py2.py3-none-any.whl"
+  },
+  {
+    "file": "openvino-2026.5.1-23908-cp312-cp312-win_amd64.whl",
+    "size": 87603817,
+    "sha256": "4820625a8b4e1070738ada559b0007200e6942fd73694102cef897397a1aa969",
+    "path": "ae/4f/8f8da7581d2e96dff8f372cc5fc452799a407789e7a0922abf4e702a2896/openvino-2026.5.1-23908-cp312-cp312-win_amd64.whl"
+  },
+  {
+    "file": "openvino_genai-2026.5.1.0-2906-cp312-cp312-win_amd64.whl",
+    "size": 4601968,
+    "sha256": "d13075bbe54acee19f07a4349ba60b9146f467a51851f5f34285667b7a0b16fd",
+    "path": "6a/2b/6ed6f2cddefbd40cce2ca36fa7bf6ba2f9f505116ce26c2e7f6087b71cee/openvino_genai-2026.5.1.0-2906-cp312-cp312-win_amd64.whl"
+  },
+  {
+    "file": "openvino_telemetry-2026.5.1-py3-none-any.whl",
+    "size": 28071,
+    "sha256": "84f5bebf40a70fd442c78fdd7b2c62087cee05594610c538c85917819a6a65cf",
+    "path": "ce/1b/9d0d1df4de2a1980a79568a7f2609a75c905112b6af3bd184ae5e548696e/openvino_telemetry-2026.5.1-py3-none-any.whl"
+  },
+  {
+    "file": "openvino_tokenizers-2026.5.1.0-py3-none-win_amd64.whl",
+    "size": 1561115,
+    "sha256": "882d5d4a399a6ab72a8b7c5c0d1afacb4ef59d9d6797e27f86219a628e9947e7",
+    "path": "72/e0/053b9e6fc9a1f29386729162c4779f867c866863f416de43d8dd565b97b0/openvino_tokenizers-2026.5.1.0-py3-none-win_amd64.whl"
+  },
+  {
+    "file": "packaging-26.4-py3-none-any.whl",
+    "size": 140049,
+    "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+    "path": "ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl"
+  },
+  {
+    "file": "pycparser-3.12-py3-none-any.whl",
+    "size": 62600,
+    "sha256": "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e",
+    "path": "b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl"
+  },
+  {
+    "file": "pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl",
+    "size": 81906382,
+    "sha256": "b5b31abbf2d5c64e8b756d81b198744ef62b0a3c47f0e33ca87523fdd369a9ea",
+    "path": "6f/f0/8db372b4730d9a847edd7c1007f23a468e5ee529a322a2e7d26fc788186f/pyside6_essentials-6.12.1-cp310-abi3-win_amd64.whl"
+  },
+  {
+    "file": "pywin32-312-cp312-cp312-win_amd64.whl",
+    "size": 6914841,
+    "sha256": "b457f6d628a47e8a7346ce22acb7e1a46a4a78b52e1d17e1af56871bd19a93bc",
+    "path": "03/d9/77040d3b43df3f3be32ea289433d660d2727f5ba327bc73be835127d9d60/pywin32-312-cp312-cp312-win_amd64.whl"
+  },
+  {
+    "file": "shiboken6-6.12.1-cp310-abi3-win_amd64.whl",
+    "size": 1284082,
+    "sha256": "2f1946526681a6b18c5cb9bc3dd40c30d1eb1e074d5ae092ab05ecdd9b50b8ff",
+    "path": "d7/6e/afda9ab9c5a148af65ac154815b1a857407e35c3b9a629bf08bceb308ff2/shiboken6-6.12.1-cp310-abi3-win_amd64.whl"
+  },
+  {
+    "file": "sounddevice-0.5.6-py3-none-win_amd64.whl",
+    "size": 1009630,
+    "sha256": "7f4162f514f007b0bf25a3ccfed3f1705bc2ec311888a90232729eec4f57a4f4",
+    "path": "8d/3e/cbc593c31a5f0d817b3fe97e64aa8461bd0f55cb07b67ce1b776296ae336/sounddevice-0.5.6-py3-none-win_amd64.whl"
+  },
+  {
+    "file": "typing_extensions-4.16.0-py3-none-any.whl",
+    "size": 45571,
+    "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+    "path": "49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl"
+  },
+  {
+    "file": "onnx-1.23.2-cp312-abi3-win_amd64.whl",
+    "size": 7872489,
+    "sha256": "9b382ba898a7c142a0801d03cf04ecabced96c1543c7b643a86f0928143802de",
+    "path": "38/ce/102fd4a0b2a6d111a9c86745e084c4c68c0ee020eaa359a03a8d43e4646f/onnx-1.23.2-cp312-abi3-win_amd64.whl"
+  },
+  {
+    "file": "protobuf-7.37.0-cp310-abi3-win_amd64.whl",
+    "size": 473735,
+    "sha256": "ede61b5c93df06bbb412067ea5b07cd150e1eddafe368a4434186947a4ae4522",
+    "path": "2d/4f/8f5e5c666de369b3eb8d4db6419425c7bbc7dd1ff8cddad21b0030960772/protobuf-7.37.0-cp310-abi3-win_amd64.whl"
+  },
+  {
+    "file": "ml_dtypes-0.7.0-cp312-cp312-win_amd64.whl",
+    "size": 463335,
+    "sha256": "0b1d09c91aaa6f38052521d5377cecb1523f50d4aee7783183a955a6544b8ad6",
+    "path": "60/21/3ca0cb91c528d6250d356e62645d868dc3276cb701cc194a2ae40ca99a83/ml_dtypes-0.7.0-cp312-cp312-win_amd64.whl"
+  }
+]

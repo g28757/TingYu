@@ -36,10 +36,7 @@ def build_runtime():
     (runtime/'python312._pth').write_text('DLLs\nLib\n.\nLib\\site-packages\nimport site\n',encoding='ascii')
 
 
-def build_app():
-    from build_reader import build as build_reader
-    copy(build_reader(), out / 'TingYuRange.exe')
-    for file in ['app.py','engine.py','ipc.py','service.py','memory.py','stream.py',
+APP_FILES = ['app.py','engine.py','ipc.py','service.py','memory.py','stream.py',
                  'sense.py','desktop.py','endpoints.py','ui.py','tingyu.ico','benchmark.py','vad_npu.py',
                  'learning.py','language.py','phonetics.py','pronunciation.py','personal.py',
                  'vocabulary.py','observer.py','learning_ui.py','frontend.py',
@@ -48,7 +45,13 @@ def build_app():
                  'isolation.py','voiceprint.py','voice_ui.py','prosody.py',
                  'recordings.py','playback.py','replay_ui.py','review_ui.py',
                  'acoustics.py','wasapi.py','accent.py','punctuation.py',
-                 'firered.py','fusion.py']:
+                 'firered.py','fusion.py']
+
+
+def build_app():
+    from build_reader import build as build_reader
+    copy(build_reader(), out / 'TingYuRange.exe')
+    for file in APP_FILES:
         copy(root/file, out/file)
     for src in (root/'models').rglob('*'):
         if src.is_file() and not src.name.endswith('.part'):

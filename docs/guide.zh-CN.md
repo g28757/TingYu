@@ -4,6 +4,26 @@
 
 本指南包含日常操作、可选功能和测试方法。界面采用 PySide6 实现 Windows 11 的 WinUI 风格。下文的硬件和性能数据来自一台 Core Ultra 7 155H、Intel Arc 核显、Intel AI Boost、32 GB 内存的 Windows 11 测试机。
 
+## 用安装包安装
+
+[从 GitHub 下载](https://github.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe) · [从 Gitee 下载](https://gitee.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe)
+
+下载名为 `TingYu-1.0.0-Setup-x64.exe` 的附件。发行页自动提供的 ZIP 和 tar.gz 是源码。安装器适用于 Windows 11 x64，内置 Python 和桌面辅助程序，第一次安装需要访问模型与运行库下载站点。
+
+![听屿安装程序，含桌面快捷方式和下载源选项](images/installer.png)
+
+1. **核对文件**。此版本未进行 Windows 代码签名，系统可能显示未知发布者。可在下载目录的 PowerShell 运行下方命令，与发行说明中的 SHA-256 对照。如果不符，请停止运行并重新下载。
+2. **双击启动**。使用日常登录的账户直接双击，安装器会在需要时申请管理员权限。可以取消「创建桌面快捷方式」。开始菜单和托盘入口仍会创建。
+3. **下载模型**。默认优先使用清华 PyPI 镜像和 HF Mirror。若所在网络直连 PyPI 和 Hugging Face 更快，可选「优先使用官方源」。请求失败会尝试备用源，两种来源使用相同的哈希校验。点「暂停」可稍后继续，也可关闭后重新运行同一版安装包。
+4. **完成安装**。首次下载约 5.41 GB，建议系统盘预留 14 GB。安装器会在本机量化中文纠错模型，再请求 Windows 授权安装。安装成功后自动移除临时下载，应用及模型约 5.5 GB。服务首次加载可能需要几分钟。
+5. **卸载或重新安装**。先右键单击托盘中的听屿，选择「退出」。在 Windows「设置 → 应用 → 安装的应用」中找到「听屿 TingYu」，选择「卸载」。移除服务、程序、模型和快捷方式后，`%LOCALAPPDATA%\TingYu` 中的个人数据会保留。需要清除录音或训练记录时，可在卸载前通过应用管理。此安装器只管理由同一 Windows 账户使用本版安装器创建的安装，遇到源码安装或其他所有者会停止。
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\TingYu-1.0.0-Setup-x64.exe
+```
+
+下载中断时，已校验的文件和大模型分片保留在 `%LOCALAPPDATA%\TingYuSetup\1.0.0`。请检查可用空间、网络连接或切换下载源后重试。安装准备失败的诊断信息可能保存在 `%LOCALAPPDATA%\TingYuSetup\setup.log`。如需共享日志，请先检查并删除个人路径等敏感信息。
+
 ## 日常使用
 
 1. 在记事本、浏览器或聊天窗口中点击要输入文字的位置。

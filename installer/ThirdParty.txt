@@ -1,0 +1,42 @@
+听屿 TingYu 1.0.0
+第三方组件与模型 · Third-party software and models
+
+安装程序内含以下组件。授权文件也保存在安装目录中。
+The installer includes the following redistributable components and notices.
+
+* CPython 3.12.10 embeddable distribution, Python Software Foundation
+  https://www.python.org/downloads/release/python-31210/
+  runtime/LICENSE.txt. The installed ._pth enables the verified local packages.
+* Silero VAD 6.3, Silero Team, MIT
+  https://github.com/snakers4/silero-vad
+  models/silero-LICENSE.txt
+* GTCRN, Rong Xiaobin, MIT
+  https://github.com/Xiaobin-Rong/gtcrn
+  models/learning/gtcrn-license.txt
+* Pinyin and tone tables derived from pypinyin 0.55.0, MIT
+  https://github.com/mozillazg/python-pinyin
+  models/learning/pypinyin-LICENSE.txt
+* Nearfield v2.2, Ground State Foundry, Apache-2.0
+  models/voice/near-license.txt and models/voice/near-notice.txt
+* 3D-Speaker CAM++ by Alibaba iic, sherpa-onnx export, Apache-2.0
+  https://modelscope.cn/models/iic/speech_campplus_sv_zh_en_16k-common_advanced
+  models/voice/NOTICE.txt and models/voice/near-license.txt
+* MacBERT4CSC tokenizer vocabulary by shibing624, Apache-2.0
+  models/learning/NOTICE.txt and models/learning/Apache-2.0.txt
+
+其他模型和运行库在安装时按固定版本下载。安装程序会校验 SHA-256。
+各组件按各自许可使用，请查看 docs/models.md 和以下文件。
+Other models and wheels are downloaded during setup and verified by SHA-256.
+Refer to docs/models.md and the following files for origins and license terms.
+
+* models/learning/NOTICE.txt and models/voice/NOTICE.txt
+* models/qwen/README.md and models/sense/LICENSE
+* runtime/Lib/site-packages/*.dist-info/licenses and METADATA
+
+Qt for Python and Shiboken are dynamically loaded from PyPI wheels.
+https://www.qt.io/licensing/open-source-lgpl-obligations
+https://download.qt.io/official_releases/QtForPython/
+https://download.qt.io/official_releases/qt/
+The components retain their own licenses. Setup does not restrict replacement
+of these libraries or debugging modifications in accordance with their terms.
+See the upstream terms for each model before redistribution or commercial use.

@@ -4,9 +4,19 @@
 
 TingYu is a local dictation app for Windows 11. It recognizes Mandarin, English and speech that switches between both languages. Focus a text field, hold **Ctrl + Win**, wait for the green waveform, speak and release. The app inserts finished phrases as you pause. You can start another dictation while the previous one is still being processed.
 
+**Download for Windows 11 x64** · [GitHub installer](https://github.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe) · [Gitee installer](https://gitee.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe) · [Installation and removal guide](docs/guide.en.md)
+
+### Install v1.0.0
+
+1. Download `TingYu-1.0.0-Setup-x64.exe` from either site, about 42 MB. It includes Python. No developer tools are required. The installer and app use Simplified Chinese.
+2. Double-click the file and choose **开始安装** (Install). Allow **14 GB** of free space. Setup downloads about **5.41 GB** of models and runtime packages. Reopen the installer to resume after a network interruption. It reuses verified files and model blocks.
+3. Approve the Windows administrator prompt to install to `C:\Program Files\TingYu` and register the startup service. Select **打开听屿** (Open TingYu). The installed files use about 5.5 GB, plus model caches and any recordings you keep.
+
+This installer is unsigned. Compare its SHA-256 digest with the one on the [GitHub release](https://github.com/g28757/TingYu/releases/tag/v1.0.0) or the [Gitee release](https://gitee.com/g28757/TingYu/releases/tag/v1.0.0). TingYu keeps up to 10 GB of recordings locally by default. You can turn this off in Settings.
+
 ![TingYu dictation window with an example mixing Mandarin and English](docs/images/dictation.png)
 
-> This repository contains the source code. Follow the build instructions below to download the models and install the app. Initial setup requires internet access. Speech recognition and personalization run locally after installation. The interface is in Simplified Chinese. This guide includes the Chinese labels you will see. Screenshots use simulated text and a temporary test profile.
+> Speech recognition and personalization work offline after installation. Screenshots use simulated text and a temporary test profile. The source build instructions below are for developers.
 
 ## Try your first dictation
 

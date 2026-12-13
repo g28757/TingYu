@@ -1,0 +1,110 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="听屿安装程序" Width="594" SizeToContent="Height" WindowStartupLocation="CenterScreen"
+        ResizeMode="CanMinimize" FontFamily="Microsoft YaHei UI, Segoe UI"
+        FontSize="14" TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
+        Background="{DynamicResource Page}" Foreground="{DynamicResource Ink}">
+  <Window.Resources>
+    <SolidColorBrush x:Key="Page" Color="#F6F8FB"/>
+    <SolidColorBrush x:Key="Ink" Color="#182235"/>
+    <SolidColorBrush x:Key="Secondary" Color="#536277"/>
+    <SolidColorBrush x:Key="Card" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Border" Color="#DDE3EC"/>
+    <SolidColorBrush x:Key="Accent" Color="#075EBA"/>
+    <SolidColorBrush x:Key="OnAccent" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Tint" Color="#E6F0FC"/>
+    <SolidColorBrush x:Key="Highlight" Color="#D8F3F9"/>
+    <Style TargetType="Button">
+      <Setter Property="MinWidth" Value="92"/>
+      <Setter Property="Background" Value="{DynamicResource Card}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="ButtonSurface" CornerRadius="6" Background="{TemplateBinding Background}"
+                  BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}" Padding="18,8">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.87"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.69"/></Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter TargetName="ButtonSurface" Property="Opacity" Value="0.48"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="ButtonSurface" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="Detail" TargetType="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="LineHeight" Value="22"/>
+    </Style>
+    <Style x:Key="Toggle" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+  </Window.Resources>
+
+  <DockPanel Background="{DynamicResource Page}">
+    <Border DockPanel.Dock="Bottom" Background="{DynamicResource Card}" BorderThickness="0,1,0,0"
+            BorderBrush="{DynamicResource Border}" Padding="28,18">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+          <Button x:Name="Back" Margin="0,0,10,0" Content="取消"/>
+          <Button x:Name="Next" Background="{DynamicResource Accent}" Foreground="{DynamicResource OnAccent}"
+                  BorderBrush="{DynamicResource Accent}" FontWeight="SemiBold" MinWidth="122" Content="开始安装" IsDefault="True"/>
+        </StackPanel>
+        <TextBlock x:Name="Footnote" Style="{StaticResource Detail}" VerticalAlignment="Center"
+                   Text="安装服务时需要管理员授权"/>
+      </DockPanel>
+    </Border>
+
+    <StackPanel>
+      <Grid x:Name="Hero" Height="115" ClipToBounds="True">
+        <StackPanel Orientation="Horizontal" Margin="29,0,0,0" VerticalAlignment="Center">
+          <Image x:Name="Mark" Width="63" Height="63" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <StackPanel VerticalAlignment="Center" Margin="18,0,0,0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="听屿" FontWeight="SemiBold" FontSize="26"/>
+              <TextBlock Text="TingYu" FontFamily="Segoe UI" FontSize="26" Margin="9,0,0,0" FontWeight="SemiBold"/>
+            </StackPanel>
+            <TextBlock x:Name="Subhead" Style="{StaticResource Detail}" Margin="1,3,0,0" Text="本地语音输入   ·   Windows 11 x64"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel x:Name="Wave" HorizontalAlignment="Right" Orientation="Horizontal" Margin="0,0,28,0" Opacity=".85" IsHitTestVisible="False"/>
+      </Grid>
+      <StackPanel Margin="28,6,28,24">
+        <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" Text="安装听屿"/>
+        <TextBlock x:Name="Description" Style="{StaticResource Detail}" Margin="0,6,0,0" Text="首次安装联网下载约 5.41 GB，请预留 14 GB 空间。安装后可离线使用。"/>
+        <Border Margin="0,18,0,0" Background="{DynamicResource Card}" BorderBrush="{DynamicResource Border}"
+                BorderThickness="1" CornerRadius="9" Padding="18,15">
+          <StackPanel>
+            <DockPanel>
+              <TextBlock x:Name="Badge" DockPanel.Dock="Right" FontSize="13" FontFamily="Segoe UI"
+                         Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Text="v1.0.0"/>
+              <TextBlock x:Name="Section" FontWeight="SemiBold" Text="安装位置"/>
+            </DockPanel>
+            <ProgressBar x:Name="Meter" Minimum="0" Maximum="100" Height="6" Margin="0,14,0,4"
+                         Foreground="{DynamicResource Accent}" Background="{DynamicResource Border}"
+                         Visibility="Collapsed" BorderThickness="0"/>
+            <TextBlock x:Name="Info" Style="{StaticResource Detail}" Margin="0,5,0,0" Text="C:\Program Files\TingYu"/>
+            <StackPanel x:Name="Options">
+              <Border Height="1" Margin="0,13,0,13" Background="{DynamicResource Border}"/>
+              <WrapPanel>
+                <CheckBox x:Name="Shortcut" Content="创建桌面快捷方式" Style="{StaticResource Toggle}" IsChecked="True" Margin="0,0,22,0"/>
+                <CheckBox x:Name="Origin" Content="优先使用官方源" Style="{StaticResource Toggle}" IsChecked="False"
+                       ToolTip="默认优先使用清华 PyPI 镜像与 HF Mirror。下载失败时自动切换。"/>
+              </WrapPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+        <TextBlock x:Name="Notes" Style="{StaticResource Detail}" Margin="0,15,0,0"/>
+      </StackPanel>
+    </StackPanel>
+  </DockPanel>
+</Window>
