@@ -113,6 +113,42 @@ class TestIsolation(unittest.TestCase):
         self.assertIsNone(check.repair)
         self.assertIsNone(check.raw)
 
+    def test_short_wait_before_first_syllable_preserves_start_and_timeline(self):
+        # The array starts earlier than Bluetooth. Simulate 130 ms of low room
+        # noise before the first syllable, then the change to a louder signal.
+        x = self.zh[8800:31520].copy()
+        x[:8960] = .65*x[:8960] + np.random.default_rng(731).normal(0,.0005,8960).astype("f")
+        for block in (160, 320, 8192):
+            selector = isolation.Selector("near")
+            chunks = [selector.feed(x[i:i+block]) for i in range(0, len(x), block)]
+            y = np.concatenate([*chunks, selector.feed((), finish=True)])
+            gate = selector.onset
+            self.assertIsNone(gate.raw)
+            self.assertGreater(gate.offset, 0)
+            self.assertIsNotNone(gate.repair)
+            self.assertIs(gate.restore(y[512:]).base, y)
+            with patch.object(selector.check,"screen",return_value=isolation.EMPTY):
+                self.assertFalse(selector.screen(y, draft=True).size)
+            output = selector.screen(y)
+            self.assertEqual(len(output),len(x))
+            head = slice(gate.offset, gate.offset+1280)
+            self.assertGreater(np.std(output[head]),np.std(y[head])*1.5)
+            np.testing.assert_array_equal(output[:gate.offset],y[:gate.offset])
+            np.testing.assert_array_equal(output[gate.offset+2560:],y[gate.offset+2560:])
+
+    def test_delayed_background_needs_foreground_evidence(self):
+        faint = np.r_[np.zeros(2048,"f"),np.full(6200,.04,"f")]
+        muted_attack = faint.copy()
+        muted_attack[:3600] = 0
+        for label, clean in (("distant", faint*.06), ("muted", muted_attack), ("intact", faint)):
+            with self.subTest(label):
+                first = isolation._FirstSound()
+                with patch("isolation.Near",side_effect=AssertionError("should not run a second pass")) as retry:
+                    first.observe(faint,clean)
+                    retry.assert_not_called()
+                self.assertIsNone(first.repair)
+                self.assertIsNone(first.raw)
+
     def test_batch_changes_preserve_timing_and_running_state(self):
         selector = isolation.Selector("mine", SimpleNamespace(load=lambda:self.reference))
         x = self.zh[8000:23809]

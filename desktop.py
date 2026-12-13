@@ -179,12 +179,26 @@ class Hotkey(QObject):
         self._keys = None
         self._filter = _HotkeyFilter(self)
         self._app = QCoreApplication.instance()
-        self._poll = QTimer(self, interval=12)
+        self._poll = QTimer(self, interval=6)
         self._poll.setTimerType(Qt.PreciseTimer)
         self._poll.timeout.connect(self._check_release)
         self._pair = QTimer(self, interval=15)
-        self._pair.timeout.connect(self._press)
+        self._pair.timeout.connect(self._scan_pair)
         self._app.aboutToQuit.connect(self.close)
+
+    def _scan_pair(self):
+        # Keep the usual idle cadence. While just one modifier is down, react
+        # faster to the second one without opening a microphone on a partial chord.
+        if self._poll.isActive() or self._keys != _CTRL_WIN:
+            return
+        ctrl = bool(_key_state(0x11) & 0x8000)
+        win = any(_key_state(key) & 0x8000 for key in (0x5B, 0x5C))
+        interval = 4 if ctrl != win else 15
+        if self._pair.interval() != interval:
+            self._pair.setTimerType(Qt.PreciseTimer if interval == 4 else Qt.CoarseTimer)
+            self._pair.setInterval(interval)
+        if ctrl and win:
+            self._press()
 
     def _chord_down(self):
         if not self._keys:
@@ -545,6 +559,7 @@ class AudioDevice:
         self._session = None
         self.active_key = None
         self.active_name = ""
+        self.packet_time = None
         self.overflowed = False
 
     def prepare(self, inputs: endpoints.Inputs):
@@ -649,50 +664,113 @@ class AudioDevice:
             stream.close(ignore_errors=True)
 
 
+class _MicHandoff:
+    """One-way switch from a local array to the requested Bluetooth input.
+
+    Methods run under Microphone._guard. The array is streamed immediately,
+    so even a release before Bluetooth is ready retains the short utterance.
+    """
+    LIMIT = 1.5
+
+    def __init__(self):
+        self.finished = threading.Event()
+        self.deadline = time.monotonic() + self.LIMIT
+        self.end = self.last = None
+        self.sent = self.skip = 0
+
+    def stopped(self):
+        return self.finished.is_set() or time.monotonic() >= self.deadline
+
+    def prefix(self, samples, stamp):
+        self.sent += len(samples)
+        self.end = stamp + len(samples)*wasapi.TICKS_PER_SAMPLE if stamp else None
+        self.last = float(samples[-1])
+
+    def primary(self, samples, stamp):
+        if not self.finished.is_set():
+            self.finished.set()
+            # Do not interleave two copies of the same time interval. Ignore
+            # missing or implausibly distant clocks rather than cutting speech.
+            if self.end and stamp:
+                overlap = round((self.end - stamp) / wasapi.TICKS_PER_SAMPLE)
+                if 0 < overlap <= min(1280, self.sent):  # at most 80 ms
+                    self.skip = overlap
+        if self.skip:
+            trim = min(self.skip, len(samples))
+            samples = samples[trim:]
+            self.skip -= trim
+        if self.last is not None and len(samples):
+            # Smooth just the first millisecond of the splice, with no holdback.
+            n = min(16, len(samples))
+            samples = samples.copy()
+            samples[:n] += (self.last-samples[:n])*np.linspace(1,0,n+1,dtype='f')[1:]
+            self.last = None
+        return samples
+
+
 class Microphone:
-    """Keep Bluetooth open and close latency off the UI thread. No idle stream."""
+    """Keep driver open and close latency off the UI thread. No idle stream."""
 
     def __init__(self):
         self._io = ThreadPoolExecutor(max_workers=1, thread_name_prefix="TingYu-input")
         # A driver may spend hundreds of milliseconds releasing the previous
         # audio client. The next press can acquire its own shared endpoint.
         self._direct = ThreadPoolExecutor(max_workers=2, thread_name_prefix="TingYu-capture")
-        self._known = None
+        self._lead = ThreadPoolExecutor(max_workers=1, thread_name_prefix="TingYu-array")
+        self.inputs = None
         self._device = AudioDevice()
         self._guard = threading.Lock()
         self._cancel = None
         self.active_key = None
         self.active_name = ""
+        self.using_builtin = False
         self.overflowed = False
 
     def prepare(self, inputs):
         # Metadata only. Do not queue any discovery work behind an active take.
         if self._cancel is not None:
             return {}
-        self._known = inputs
+        self.inputs = inputs
         return self._io.submit(self._device.prepare, inputs).result()
 
-    def start(self, device, on_audio, on_error):
+    def start(self, device, on_audio, on_error, *, on_switch=None):
         if self._cancel is not None:
             raise RuntimeError("麦克风已开启")
         cancel = self._cancel = threading.Event()
+        self.using_builtin = False
         self.overflowed = False
         native = self._device
-        known = self._known
+        known = self.inputs
         route = (known.default if device == -1 else device) if known else None
         direct = (isinstance(route,str) and route.startswith("wasapi:{0.0.1.")
                   and route in known.names)
         delivered = False
+        handoff = None
 
-        def publish(samples=None, owner=native):
+        def publish(samples=None, owner=native, *, array=None):
             nonlocal delivered
             # The first buffer can arrive inside Pa_StartStream, or much later.
             # Publish the actual endpoint before passing any samples downstream.
             with self._guard:
                 if cancel.is_set():
                     return
+                if array is not None:
+                    if handoff.stopped() or not len(samples):
+                        return
+                    handoff.prefix(samples, array.packet_time)
+                    self.using_builtin = True
+                    self.overflowed |= array.overflowed
+                elif handoff and samples is not None and owner is not native:
+                    samples = handoff.primary(samples, owner.packet_time)
+                    if self.using_builtin:
+                        self.using_builtin = False
+                        on_switch()
+                    if not len(samples):
+                        return
+                # Keep the selected mic's voice filter and disconnection checks
+                # for the entire hold, including any array samples.
                 self.active_key, self.active_name = owner.active_key, owner.active_name
-                self.overflowed = owner.overflowed
+                self.overflowed |= owner.overflowed
                 if samples is not None:
                     delivered = True
                     on_audio(samples)
@@ -700,6 +778,30 @@ class Microphone:
         def error(message):
             if not cancel.is_set():
                 on_error(message)
+
+        def start_array(owner, key, internal):
+            def stopped():
+                return cancel.is_set() or handoff.stopped()
+            try:
+                if stopped():
+                    return
+                # Re-check both exact endpoints. Never use a default device
+                # or a PortAudio fallback for the optional array.
+                live = endpoints.scan()
+                if stopped() or live.lead_for(key) != internal:
+                    return
+                aux = AudioDevice()
+                wasapi.capture(aux,internal,live,lambda x:publish(x,owner,array=aux),stopped)
+            except Exception as exc:
+                logging.info("Array lead-in unavailable: %s", type(exc).__name__)
+            finally:
+                with self._guard:
+                    lost = not cancel.is_set() and not handoff.finished.is_set() and handoff.sent
+                    if lost:
+                        handoff.finished.set()
+                        cancel.set()
+                if lost:
+                    on_error("内置麦补录已结束，蓝牙麦克风尚未就绪，请检查连接")
 
         def connect():
             if cancel.is_set():
@@ -711,19 +813,27 @@ class Microphone:
                 error(str(exc) if isinstance(exc, RuntimeError) else "无法打开麦克风，请检查设备")
         def capture():
             owner = AudioDevice()
+            def resolved(key):
+                nonlocal handoff
+                internal = known.lead_for(key)
+                if internal and not cancel.is_set():
+                    handoff = _MicHandoff()
+                    self._lead.submit(start_array, owner, key, internal)
             try:
-                wasapi.capture(owner,device,known,lambda x:publish(x,owner),cancel.is_set)
+                options = {"on_resolved": resolved} if on_switch is not None else {}
+                wasapi.capture(owner,device,known,lambda x:publish(x,owner),cancel.is_set,**options)
             except Exception as exc:
-                if cancel.is_set():
-                    return
-                if delivered:
-                    error("麦克风连接中断，请检查设备后重新开始听写")
-                    return
-                logging.warning("Shared capture unavailable, retrying via PortAudio: %s",type(exc).__name__)
                 # Never open a second route after audio has been delivered.
                 with self._guard:
-                    if not cancel.is_set():
+                    if handoff:
+                        handoff.finished.set()
+                    if cancel.is_set():
+                        return
+                    if not delivered:
+                        logging.warning("Shared capture unavailable, retrying via PortAudio: %s",type(exc).__name__)
                         self._io.submit(connect)
+                        return
+                error("麦克风连接中断，请检查设备后重新开始听写")
         if direct:
             self._direct.submit(capture)
         else:
@@ -739,9 +849,11 @@ class Microphone:
             self._cancel = None
             self.active_key = None
             self.active_name = ""
+            self.using_builtin = False
         self._io.submit(self._device.stop)
 
     def shutdown(self):
         self.stop()
+        self._lead.shutdown(wait=False)
         self._direct.shutdown(wait=False)
         self._io.shutdown(wait=False)

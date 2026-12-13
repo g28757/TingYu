@@ -214,12 +214,13 @@ class Session:
         if workers is None:
             pool.close()
 
-    def open_input(self, mic, device, ready):
+    def open_input(self, mic, device, ready, *, builtin_lead=False):
         def first():
             self.device_name = getattr(mic, "active_name", "")
             ready()
         self._first = first
-        mic.start(device, self.feed, self.error)
+        options = {"on_switch": ready} if builtin_lead else {}
+        mic.start(device, self.feed, self.error, **options)
 
     def feed(self, samples):
         if self.cancelled.is_set() or not len(samples):

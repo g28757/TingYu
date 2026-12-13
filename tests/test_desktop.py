@@ -114,6 +114,31 @@ class TestHotkey(unittest.TestCase):
             finally:
                 key.close()
 
+    def test_half_chord_only_increases_poll_rate(self):
+        hotkey = d.Hotkey()
+        self.addCleanup(hotkey.close)
+        events, down = [], set()
+        hotkey.pressed.connect(lambda: events.append(True))
+        hotkey.released.connect(lambda: events.append(False))
+        with patch.object(d, "_key_state", lambda k: 0x8000 if k in down else 0), \
+                patch.object(d, "_send", return_value=2):
+            hotkey.register("Ctrl+Win")
+            for first, second in ((0x11, 0x5b), (0x5c, 0x11)):
+                events.clear()
+                down.add(first)
+                hotkey._scan_pair()
+                self.assertFalse(events)
+                self.assertEqual(hotkey._pair.interval(), 4)
+                down.add(second)
+                hotkey._scan_pair()
+                hotkey._scan_pair()
+                self.assertEqual(events, [True])
+                down.clear()
+                hotkey._check_release()
+                hotkey._scan_pair()
+                self.assertEqual(events, [True, False])
+                self.assertEqual(hotkey._pair.interval(), 15)
+
 
 class TestInput(unittest.TestCase):
     def test_one_batch_preserves_ctrl_and_win_during_dictation(self):

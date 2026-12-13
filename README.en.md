@@ -27,6 +27,8 @@ This installer is unsigned. Compare its SHA-256 digest with the one on the [GitH
 
 The microphone stays closed between presses. Words spoken before the device starts delivering audio cannot be recovered. With a slow Bluetooth microphone, hold the shortcut across several sentences and let natural pauses separate them. Automatic insertion requires the original input field to stay focused. If an editor blocks simulated typing, copy the text from the dictation window.
 
+> **Available in source builds only.** If your Bluetooth microphone starts slowly, enable [内置麦补开头](docs/guide.en.md#optional-built-in-microphone-for-the-first-words) under **设置 → 听写** (Settings → Dictation). The built-in array can capture the first words while Bluetooth starts, then hand over automatically. This can pick up more background sound. The option is off by default and is absent from the v1.0.0 installer.
+
 ## What it does
 
 | Feature | How it works |

@@ -308,6 +308,9 @@ class Controller(QObject):
         if inputs == previous and not legacy:
             return
         self.inputs = inputs
+        # Capture has its own per-hold snapshot. Cache default changes and
+        # hot-plug events for the next press even during another recording.
+        self.mic.inputs = inputs
         if not self.session and not self.practice.source and not self.voice.recording and (
                 legacy or previous is None or inputs.names.keys() - previous.names.keys()):
             try:
@@ -322,7 +325,7 @@ class Controller(QObject):
                         self.window.set_settings(self.memory.settings)
                         if mapped == -1:
                             self.window.notify("之前的麦克风编号已失效，已切换至系统默认")
-        self.window.set_devices(inputs.rows())
+        self.window.set_devices(inputs.rows(), inputs=inputs)
         if isinstance(selected, str) and selected not in inputs.names:
             if previous is None or selected in previous.names:
                 self.window.notify("所选麦克风已断开，暂用系统默认，重新连接后自动恢复"
@@ -540,7 +543,10 @@ class Controller(QObject):
         if self.memory.settings["recordings"]:
             session.take = Take()
         try:
-            session.open_input(self.mic, self.memory.settings['device'], lambda: self.input_ready.emit(number))
+            session.open_input(self.mic, self.memory.settings['device'],
+                               lambda: self.input_ready.emit(number),
+                               builtin_lead=(source in ('hotkey', 'button') and
+                                             self.memory.settings.get("builtin_lead") is True))
             # Prepare personalization while the endpoint starts. The complete
             # first packet can already queue, but workers start only below.
             plan = session.plan = self.memory.plan(desktop.application_name(target))
@@ -597,14 +603,18 @@ class Controller(QObject):
     def sync_state(self):
         active = self.session is not None
         ready = active and self.session.received
+        using_builtin = ready and getattr(self.mic, "using_builtin", False) is True
         pending = len(self.jobs) - int(active)
-        if (self.window.recording, self.window.pending, self.window.listening) != (active, pending, ready):
-            self.window.set_capture_state(active, pending, ready)
+        w = self.window
+        if (w.recording, w.pending, w.listening, w.using_builtin) != (active, pending, ready, using_builtin):
+            w.set_capture_state(active, pending, ready, using_builtin=using_builtin)
 
     def input_started(self, number):
         if self.session and number == self.serial:
-            self.open_timeout.stop()
-            self.started = time.monotonic()
+            # The switch to Bluetooth updates the label, not the recording clock.
+            if self.open_timeout.isActive():
+                self.open_timeout.stop()
+                self.started = time.monotonic()
             self.sync_state()
 
     def input_timeout(self):

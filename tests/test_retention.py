@@ -158,7 +158,7 @@ class Audio(unittest.TestCase):
     def test_released_driver_does_not_serialize_the_next_press(self):
         dev = "wasapi:{0.0.1.00000000}.{11111111-2222-3333-4444-555555555555}"
         mic = desktop.Microphone()
-        mic._known = Inputs({dev:"test"},dev)
+        mic.inputs = Inputs({dev:"test"},dev)
         first,second,closing,done = [threading.Event() for i in range(4)]
         actions,heard = [],[]
         def simulate(owner,key,metadata,publish,cancelled):

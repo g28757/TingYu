@@ -192,7 +192,9 @@ def main():
             with patch.object(c, "audio_failed") as failed:
                 c.set_devices(extra)
                 c.set_devices(Inputs({USB: "USB"}, USB))
+                assert c.mic.inputs.default == USB and c.mic.active_key == BASE
                 c.set_devices(extra)
+                assert c.mic.inputs == extra
                 failed.assert_not_called()
                 c.set_devices(Inputs({USB: "USB"}, USB))
                 c.set_devices(Inputs({USB: "USB"}, USB))

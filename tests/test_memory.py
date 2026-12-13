@@ -18,7 +18,7 @@ class TestMemory(unittest.TestCase):
     def test_defaults_and_encryption(self):
         self.assertEqual(self.data.settings, {
             "hotkey": "Ctrl+Win", "device": -1, "auto_insert": True, "history": True,
-            "model": "dual", "transparency": 52, "recordings": True,
+            "model": "dual", "transparency": 52, "recordings": True, "builtin_lead": False,
         })
         self.assertEqual(self.data.context(), "")
         self.data.remember("错别词", "正确写法")

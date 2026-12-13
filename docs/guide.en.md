@@ -40,13 +40,25 @@ Closing the main window leaves the app in the tray. Open it again from the deskt
 
 The microphone starts with each press. The app does not listen in the background or keep a rolling buffer before a press. It prioritizes shared-mode WASAPI capture and can fall back to PortAudio before any audio has arrived. Releasing the key stops data delivery immediately. Windows may still show a microphone indicator briefly while the driver closes.
 
-On the test laptop, two starts of a DJI Mic Mini 2 Bluetooth hands-free channel took 750 and 870 ms to deliver the first packet. Two measurements on the earlier path took 785 and 906 ms. The ranges overlap. The green indicator follows the actual first packet, so wait for it even if a previous session was quicker.
+**Wait for the green waveform and 可以说话了 before speaking.** Holding the shortcut across several sentences avoids repeated starts. The current source requests a [Windows speech capture category](https://learn.microsoft.com/en-us/windows/win32/api/audiosessiontypes/ne-audiosessiontypes-audio_stream_category) for supported Bluetooth microphones and built-in arrays. A driver that rejects the request can still use the previous shared mode.
+
+### Optional built-in microphone for the first words
+
+The current source adds **设置 → 听写 → 内置麦补开头** (Settings → Dictation → Start with the built-in microphone). This switch is off by default and is not included in the v1.0.0 installer. It requires a Bluetooth input and exactly one identifiable built-in microphone array. USB receivers, wired microphones and uncertain device matches use a single input.
+
+- Hold Ctrl + Win or the dictation button. If the array delivers audio first, the panel shows **内置麦补开头**. On the first Bluetooth packet the app stops accepting audio from the array and the panel returns to **正在聆听**. The timer continues. If Bluetooth wins the race, only that stream is used.
+- The array covers up to 1.5 seconds. If Bluetooth is still unavailable after the array has started capturing, dictation ends with a warning. Releasing early keeps the available phrase. Manual tray dictation, reading, dialect practice and speaker enrollment or testing use one microphone.
+- Tone and level may change at the switch. The app uses valid packet timestamps to remove short overlaps and smooths the join for about one millisecond. The original recording contains the joined stream and may include nearby conversations. The selected microphone's speaker filter applies throughout. **只听我** (Only me) still requires voice evidence.
+
+On one Windows 11 laptop, the median time from a capture request to the first DJI Mic Mini 2 Bluetooth packet was 759 ms across four earlier starts and 662 ms across three starts with the updated single-input path. During four paired starts the built-in array delivered its first packet in a median of 114 ms and Bluetooth in 688 ms. Each device closed on its first packet. These small timing samples do not measure audio quality, recognition accuracy or time to text.
+
+Near-field priority checks for a suppressed first syllable after a brief quiet interval. It can repair up to 160 ms of the onset using a second separation pass only after the segment passes the foreground check and matches the original start.
 
 - If the beginning is missing from **麦克风原声** (Microphone original), the device did not deliver it to the app. Wait for readiness, move the microphone closer or try a wired input.
 - If the original is clear but **识别用音频** (Audio sent for transcription) has a gap, try **重新处理** (Reprocess) in **录音回放**. It uses the recorded filtering mode, the current algorithm and an independent CPU speech detector. An Only me recording needs the current speaker profile. The sample is temporary and is never submitted for transcription or training by this action.
 - If both tracks sound right, inspect the recognized text. Check fixed replacements and the vocabulary for the target app before adding a correction.
 
-The device list refreshes when hardware changes. A manually selected input is remembered using its Windows endpoint identifier. Disconnecting a selected device makes the next hold use the system default until the original returns. A disconnection during a hold can end that recording. The app does not silently change microphones in the middle of a phrase.
+The device list refreshes when hardware changes. A manually selected input is remembered using its Windows endpoint identifier. Disconnecting a selected device makes the next hold use the system default until the original returns. A disconnection during a hold can end that recording. Connecting new hardware during a hold leaves the current input unchanged.
 
 ## Choose the speaker and noise settings
 

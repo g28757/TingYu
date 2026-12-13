@@ -12,7 +12,10 @@ import numpy as np
 import endpoints as ep
 
 _CLIENT = UUID("1cb9ad4c-dbfa-4c32-b178-c2f568a703b2").bytes_le
+_CLIENT2 = UUID("726778cd-f60a-4eda-82de-e47610cd78aa").bytes_le
 _CAPTURE = UUID("c8adbd64-e71e-48a0-a4de-185c395cd317").bytes_le
+_UNIFORM_SPEECH, _VOICE_TYPING = 13, 14  # AUDIO_STREAM_CATEGORY
+TICKS_PER_SAMPLE = 10_000_000 // 16_000  # WASAPI packet positions use 100 ns units
 _P, _UINT, _OUT = ep._P, ep._UINT, ep._OUT
 _LONG = ct.c_int64
 _FLAGS = 0x80000000 | 0x08000000 | 0x00040000  # convert PCM, rate conversion, event-driven
@@ -54,7 +57,42 @@ def _endpoint(selection):
             ep._ole.CoUninitialize()
 
 
-def capture(owner, selection, known, deliver, cancelled):
+def _run(device, owner, event, category, deliver, cancelled):
+    """Open a fresh client. Never leave an initialized stream between holds."""
+    client = _P()
+    iid = _CLIENT2 if category else _CLIENT
+    hr = ep._method(device,3,ct.c_char_p,_UINT,_P,_OUT)(device,iid,23,None,ct.byref(client))
+    with ep._owned(hr,client):
+        if cancelled():
+            return
+        if category:
+            # AudioClientProperties { cbSize, bIsOffload, eCategory, Options }.
+            # This is a driver hint only. No raw mode or system-wide changes.
+            props = (_UINT * 4)(16, 0, category, 0)
+            ep._check(ep._method(client,16,_P)(client,ct.byref(props)))
+            if cancelled():
+                return
+        initialize = ep._method(client,3,_UINT,_UINT,_LONG,_LONG,ct.c_char_p,_P)
+        # Capacity protects the first packets against a delayed wake-up. Drain
+        # each engine period instead of waiting for a full buffer.
+        ep._check(initialize(client,0,_FLAGS,800000,0,_FORMAT,None))
+        if cancelled():
+            return
+        ep._check(ep._method(client,13,_P)(client,event))
+        reader = _P()
+        hr = ep._method(client,14,ct.c_char_p,_OUT)(client,_CAPTURE,ct.byref(reader))
+        with ep._owned(hr, reader):
+            if cancelled():
+                return
+            ep._check(ep._method(client,10)(client))
+            owner.stream_started = True
+            try:
+                _pump(owner,reader,event,deliver,cancelled)
+            finally:
+                ep._method(client,11)(client)
+
+
+def capture(owner, selection, known, deliver, cancelled, *, on_resolved=None):
     """Publish each available device packet, including the first and the tail."""
     if cancelled():
         return
@@ -62,32 +100,27 @@ def capture(owner, selection, known, deliver, cancelled):
         owner.active_key = key
         owner.active_name = known.names.get(key) or ep._name(device)
         owner.overflowed = False
+        owner.stream_started = False
+        owner.packet_time = None
+        if on_resolved is not None and not cancelled():
+            on_resolved(key)
         if cancelled():
             return
+        category = (_UNIFORM_SPEECH if key in known.builtins else
+                    _VOICE_TYPING if key in known.bluetooth else 0)
         event = _kernel.CreateEventW(None,False,False,None)
         if not event:
             raise ct.WinError(ct.get_last_error())
         try:
-            client = _P()
-            hr = ep._method(device,3,ct.c_char_p,_UINT,_P,_OUT)(device,_CLIENT,23,None,ct.byref(client))
-            with ep._owned(hr,client):
-                if cancelled():
-                    return
-                initialize = ep._method(client,3,_UINT,_UINT,_LONG,_LONG,ct.c_char_p,_P)
-                # Shared-mode capacity covers a delayed wakeup. Never wait for
-                # this much audio. Drain each engine period on its own event.
-                ep._check(initialize(client,0,_FLAGS,800000,0,_FORMAT,None))
-                ep._check(ep._method(client,13,_P)(client,event))
-                reader = _P()
-                hr = ep._method(client,14,ct.c_char_p,_OUT)(client,_CAPTURE,ct.byref(reader))
-                with ep._owned(hr, reader):
-                    if cancelled():
-                        return
-                    ep._check(ep._method(client,10)(client))
-                    try:
-                        _pump(owner,reader,event,deliver,cancelled)
-                    finally:
-                        ep._method(client,11)(client)
+            try:
+                _run(device,owner,event,category,deliver,cancelled)
+            except OSError:
+                if not category or owner.stream_started:
+                    raise
+                # Older Windows versions and some drivers reject the speech
+                # categories. Release the failed client before a normal open.
+                if not cancelled():
+                    _run(device,owner,event,0,deliver,cancelled)
         finally:
             _kernel.CloseHandle(event)
 
@@ -95,7 +128,7 @@ def capture(owner, selection, known, deliver, cancelled):
 def _pump(owner, reader, event, deliver, cancelled):
     get = ep._method(reader,3,_OUT,ct.POINTER(_UINT),ct.POINTER(_UINT),_P,_P)
     release = ep._method(reader,4,_UINT)
-    data, frames, flags = _P(), _UINT(), _UINT()
+    data, frames, flags, qpc = _P(), _UINT(), _UINT(), ct.c_uint64()
     seen = False
     ticks = 0
     while not cancelled():
@@ -108,7 +141,8 @@ def _pump(owner, reader, event, deliver, cancelled):
             return
         ticks += 1
         while not cancelled():
-            hr = get(reader,ct.byref(data),ct.byref(frames),ct.byref(flags),None,None)
+            qpc.value = 0
+            hr = get(reader,ct.byref(data),ct.byref(frames),ct.byref(flags),None,ct.byref(qpc))
             ep._check(hr)
             if hr == 0x08890001 or not frames.value:  # AUDCLNT_S_BUFFER_EMPTY
                 break
@@ -129,6 +163,8 @@ def _pump(owner, reader, event, deliver, cancelled):
             for pos in range(0,n,320):
                 if cancelled():
                     return
+                owner.packet_time = (qpc.value + pos * TICKS_PER_SAMPLE
+                                     if qpc.value and not flags.value & 4 else None)
                 deliver(buf[pos:pos+320])
         if ticks >= 230:
             raise OSError("No microphone data")

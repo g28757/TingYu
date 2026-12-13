@@ -446,34 +446,66 @@ class SpeakerCheck:
 
 class _FirstSound:
     """Restore a clipped attack only *after* the ordinary foreground decision."""
-    length = 4096  # first 256 ms after the press
+    window = 4096  # 256 ms of context around the attack
+    max_wait = 3072  # allow up to 192 ms between readiness and the first word
 
     def __init__(self):
-        self.raw = np.empty(self.length, "f")
+        self.raw = np.empty(self.window + self.max_wait, "f")
         self.filtered = np.empty_like(self.raw)
         self.count = 0
+        self.offset = None
         self.repair = None
 
+    def _attenuated(self, pos):
+        early = self.raw[pos:pos+1280]
+        first = self.filtered[pos:pos+1280]
+        later = self.raw[pos+2048:pos+self.window]
+        body = self.filtered[pos+2048:pos+self.window]
+        signal, kept = early @ early, first @ first
+        if signal < len(early) * .0004**2 or body @ body < max(len(body)*.003**2, .30*(later @ later)):
+            return False
+        if pos:
+            # A delayed attack must retain foreground evidence above the
+            # selector's suppression floor and have lost at least half its RMS.
+            return .003*signal <= kept <= .25*signal
+        return kept <= .45*signal
+
     def observe(self, raw, clean):
-        size = min(len(clean), self.length - self.count)
+        if self.raw is None:
+            return
+        size = min(len(clean), len(self.raw) - self.count)
         if not size:
             return
         end = self.count + size
         self.raw[self.count:end] = raw[:size]
         self.filtered[self.count:end] = clean[:size]
         self.count = end
-        if end < self.length:
+        if end < self.window:
             return
-        source, self.raw = self.raw, None
-        early, later = source[:1280], source[2048:]
-        first, body = self.filtered[:1280], self.filtered[2048:]
-        # The onset must be significantly attenuated, but the immediately
-        # following speech must have survived the ordinary distance mask.
-        if (early @ early < len(early) * .0004**2 or first @ first > .45 * (early @ early)
-                or body @ body < max(len(body) * .003**2, .30 * (later @ later))):
+        if self.offset is None:
+            # Preserve the original fast path. Only search farther if it did
+            # not find a suppressed attack and a short quiet interval preceded speech.
+            self.offset = 0
+            if not self._attenuated(0):
+                energy = np.mean(self.raw[:self.window].reshape(-1, 256)**2, axis=1)
+                active = np.flatnonzero(energy >= .0025**2)
+                onset = int(active[0])*256 if len(active) else 0
+                if not 1024 <= onset <= self.max_wait+256:
+                    self.raw = None
+                    return
+                self.offset = onset-256
+        pos = self.offset
+        length = pos + self.window
+        if end < length:
             return
+        if pos and not self._attenuated(pos):
+            self.raw = None
+            return
+        source, self.raw = self.raw[:length], None
+        self.filtered = self.filtered[:length]
+        first = self.filtered[pos:pos+1280]
         try:
-            improved = Near(primed=True).feed(source, finish=True)[:2560].copy()
+            improved = Near(primed=True).feed(source, finish=True)[pos:pos+2560].copy()
         except Exception:
             # The original, separated audio is still available.
             return
@@ -482,15 +514,17 @@ class _FirstSound:
         # Blend the last 32 ms back into the original filtered signal. The
         # unfiltered channel must never be passed to VAD, ASR or personalization.
         fade = np.linspace(0., 1., 512, dtype="f")
-        improved[2048:] += fade * (self.filtered[2048:2560] - improved[2048:])
+        if pos:
+            improved[:128] += (1.-fade[::4]) * (self.filtered[pos:pos+128]-improved[:128])
+        improved[2048:] += fade * (self.filtered[pos+2048:pos+2560] - improved[2048:])
         self.repair = improved
 
     def restore(self, audio):
         # A later VAD start or a discarded first turn must never pick up this audio.
-        if self.repair is None or not np.array_equal(audio[:self.length], self.filtered):
+        if self.repair is None or not np.array_equal(audio[:len(self.filtered)], self.filtered):
             return audio
         result = audio.copy()
-        result[:len(self.repair)] = self.repair
+        result[self.offset:self.offset+len(self.repair)] = self.repair
         return result
 
 

@@ -18,7 +18,8 @@ from learning import Learning
 
 DEFAULT_TRANSPARENCY = 52
 MAX_TRANSPARENCY = 85
-_DEFAULTS = {"hotkey": "Ctrl+Win", "device": -1, "auto_insert": True, "history": True, "recordings": True,
+_DEFAULTS = {"hotkey": "Ctrl+Win", "device": -1, "builtin_lead": False,
+             "auto_insert": True, "history": True, "recordings": True,
              "model": "dual", "transparency": DEFAULT_TRANSPARENCY}
 _DESCRIPTION = "TingYu preferences v1"
 _FLAGS = CRYPTPROTECT_UI_FORBIDDEN  # DPAPI current user, no prompt, no machine scope.

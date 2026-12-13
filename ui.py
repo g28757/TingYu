@@ -534,7 +534,7 @@ class Island(QWidget):
         self.transparency = max(0, min(MAX_TRANSPARENCY, value))
         self.update()
 
-    def present(self, recording, pending, text, ready=True, *, demo=False):
+    def present(self, recording, pending, text, ready=True, *, demo=False, using_builtin=False):
         self.demo_timer.stop()
         listening, opening = recording and ready, recording and not ready
         changed = (listening, opening) != (self.wave.listening, self.wave.opening)
@@ -565,11 +565,17 @@ class Island(QWidget):
                 self._sample()
                 self.theme_timer.start()
                 self.fade.start()
+        # Preserve the chosen background transparency. When a fast device
+        # already delivered audio the ready indication need not finish fading in.
+        if listening and self.fade.state() == QPropertyAnimation.Running:
+            self.fade.stop()
+            self.setWindowOpacity(1.)
         if QApplication.platformName() == 'windows' and not self.testAttribute(Qt.WA_DontShowOnScreen):
             import desktop
             desktop.ensure_shown(int(self.winId()), activate=False)
         self.end.setVisible(recording)
-        self.state.setText("麦克风启动中" if opening else "正在聆听" if listening else "正在转写")
+        self.state.setText("麦克风启动中" if opening else "内置麦补开头" if listening and using_builtin
+                           else "正在聆听" if listening else "正在转写")
         self.queue_status.setText(f"待处理 {pending} 段" if recording else f"{pending} 段")
         self.queue_status.setVisible(bool(pending))
         if not recording:
@@ -767,6 +773,8 @@ class Window(QMainWindow):
         self.setMinimumSize(820, 550)
         self.resize(950, min(680, max(550, self.screen().availableGeometry().height() - 85)))
         self.recording = self.listening = self.processing = self.available = False
+        self.using_builtin = False
+        self._inputs = None
         self.pending = 0
         self.rules = {}
         self.settings = {}
@@ -1188,6 +1196,11 @@ class Window(QMainWindow):
         line.addWidget(self.refresh_devices)
         option(audio, "mic", "麦克风", self.device_hint, picker)
         divider(audio)
+        self.builtin_lead = Switch("内置麦补开头", lambda on: self._change("builtin_lead", on))
+        self.lead_hint = label("", "sub")
+        self.builtin_lead.setToolTip("仅按住听写时临时打开内置阵列，最多 1.5 秒。开头可能包含周围声音。")
+        option(audio, "mic", "内置麦补开头", self.lead_hint, self.builtin_lead)
+        divider(audio)
         from isolation import MODES as VOICE_MODES
         self.voice_mode = Combo()
         self.voice_mode.setFixedWidth(166)
@@ -1283,6 +1296,7 @@ class Window(QMainWindow):
         self.settings.update(settings)
         self.settings.setdefault("transparency", DEFAULT_TRANSPARENCY)
         self.settings.setdefault("recordings", True)
+        self.settings.setdefault("builtin_lead", False)
         value = self.settings["transparency"]
         with QSignalBlocker(self.transparency):
             self.transparency.setValue(value)
@@ -1292,6 +1306,7 @@ class Window(QMainWindow):
         self.hotkey.setText(keys)
         self.keys.setText(" " + keys)
         self.auto.setChecked(self.settings["auto_insert"])
+        self.builtin_lead.setChecked(self.settings["builtin_lead"])
         self.save_history.setChecked(self.settings["history"])
         self.save_recordings.setChecked(self.settings["recordings"])
         self._select_device()
@@ -1314,9 +1329,11 @@ class Window(QMainWindow):
         self.models.setEnabled(bool(self.models.count()) and not (self.recording or self.processing))
         self._voice_state()
 
-    def set_devices(self, devices):
+    def set_devices(self, devices, *, inputs=None):
+        self._inputs = inputs
         if devices == [(self.devices.itemData(i), self.devices.itemText(i))
                        for i in range(self.devices.count())]:
+            self._lead_state()
             return
         view = self.devices.view()
         hover = view.currentIndex().data(Qt.UserRole) if view.isVisible() else None
@@ -1338,11 +1355,23 @@ class Window(QMainWindow):
         index = self.devices.findData(self.settings.get("device", -1))
         self.devices.setCurrentIndex(max(0, index))
         self.devices.setToolTip(self.devices.currentText())
+        self._lead_state()
         self._voice_state()
         if self.devices.count() == 1 and "未检测到" in self.devices.currentText():
             self.device_hint.setText("请连接麦克风")
         else:
             self.device_hint.setText("暂用系统默认，重连后恢复" if index < 0 else "插拔时自动刷新")
+
+    def _lead_state(self):
+        selected = self.settings.get("device", -1)
+        pair = self._inputs and self._inputs.lead_for(selected)
+        if not self.builtin_lead.isChecked():
+            hint = "按住听写时用内置麦接开头，蓝牙麦就绪后切换。开头可能收进环境声。"
+        elif pair:
+            hint = "按住时两支麦同时启动，蓝牙麦就绪后关闭内置麦。开头可能收进环境声。"
+        else:
+            hint = "本次仅用所选麦克风。需选用蓝牙麦，并连接一支可识别的内置阵列。"
+        self.lead_hint.setText(hint)
 
     def _history_label(self):
         self.history_hint.setText("听写完成后，最近的文字会显示在这里" if self.settings["history"] else "已关闭文字保存，可在设置中开启")
@@ -1380,17 +1409,18 @@ class Window(QMainWindow):
     def set_processing(self, active):
         self.set_capture_state(self.recording, max(1, self.pending) if active else 0, self.listening)
 
-    def set_capture_state(self, recording: bool, pending: int, ready=True):
+    def set_capture_state(self, recording: bool, pending: int, ready=True, *, using_builtin=False):
         """Pending counts released segments still awaiting recognition or output."""
         self.recording = bool(recording)
         self.listening = self.recording and bool(ready)
+        self.using_builtin = self.listening and using_builtin
         self.pending = max(0, int(pending))
         self.processing = bool(self.pending)
         self._refresh()
 
     def _refresh(self):
         active = self.recording or self.processing
-        phase = "正在聆听" if self.listening else "麦克风启动中"
+        phase = "内置麦补开头" if self.using_builtin else "正在聆听" if self.listening else "麦克风启动中"
         title = "按住听写"
         if self.recording:
             title = "启动中…" if not self.listening else "松开结束" if self.start.held else "正在听写"
@@ -1424,6 +1454,7 @@ class Window(QMainWindow):
         self.editor.setReadOnly(active)
         self.hotkey.setEnabled(not active)
         self.devices.setEnabled(not self.recording)
+        self.builtin_lead.setEnabled(not self.recording)
         self._voice_state()
         self.models.setEnabled(not active and bool(self.models.count()))
         self.personal.stack.widget(3).setEnabled(not active)
@@ -1437,11 +1468,14 @@ class Window(QMainWindow):
         if self.start.held:
             self.island.hide()
         else:
-            self.island.present(self.recording, self.pending, text, self.listening)
+            self.island.present(self.recording, self.pending, text, self.listening,
+                                using_builtin=self.using_builtin)
 
     def _prompt(self):
         if self.recording and not self.listening:
             hint = "麦克风启动中，请稍候…"
+        elif self.using_builtin:
+            hint = "可以说话了 · 内置麦补开头"
         elif self.listening:
             hint = "可以说话了，松开按钮结束" if self.start.held else "可以说话了"
         elif self.processing:
