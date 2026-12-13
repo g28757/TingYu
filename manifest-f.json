@@ -1,0 +1,31 @@
+{
+  "id": "csukuangfj2/sherpa-onnx-fire-red-asr2-zh_en-int8-2026-02-26",
+  "sha": "374cff185e952c40fcf2f6da972a3b6cf340608d",
+  "siblings": [
+    {
+      "rfilename": "decoder.int8.onnx",
+      "blobId": "3719f56ed3009f907f89126697333fa99251a705",
+      "size": 417291928,
+      "lfs": {
+        "sha256": "b840ce7196ae4a14d05ae84bbf56082b6b61ccec5610fda907dddbcea37354ff",
+        "size": 417291928,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "encoder.int8.onnx",
+      "blobId": "19a80ffa9af4fa90248d165aac5a1c3eefc8fbd5",
+      "size": 817286833,
+      "lfs": {
+        "sha256": "54048d66b6e8f3c80ea7ce95efe794587b0fd81d7271651d0decd3803852ae82",
+        "size": 817286833,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "tokens.txt",
+      "blobId": "50ac9cbd43d638b58f875e90b118ad8c9be51718",
+      "size": 79172
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+# Windows x64, CPython 3.12. Install with --no-deps.
+# silero-vad supplies the ONNX file only. We do not load torch or torchaudio.
+cffi==2.1.1
+flatbuffers==26.12.11
+kaldi-native-fbank==1.23.3
+numpy==2.5.5
+onnxruntime==1.32.0
+opencc-python-reimplemented==0.1.7
+openvino==2026.5.1
+openvino-genai==2026.5.1.0
+openvino-telemetry==2026.5.1
+openvino-tokenizers==2026.5.1.0
+packaging==26.4
+protobuf==7.37.0
+pycparser==3.12
+PySide6-Essentials==6.12.1
+pywin32==312
+shiboken6==6.12.1
+silero-vad==6.3
+sounddevice==0.5.6
+typing-extensions==4.16.0

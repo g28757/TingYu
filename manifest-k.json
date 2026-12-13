@@ -1,0 +1,76 @@
+{
+  "id": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
+  "sha": "2365baeacb507f821a0c8120fcee3d484dba7a07",
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+      "size": 1519
+    },
+    {
+      "rfilename": "LICENSE",
+      "blobId": "b5aafcccf5cfd5f7293c710bd6588dc6544eef2b",
+      "size": 71
+    },
+    {
+      "rfilename": "README.md",
+      "blobId": "a05f82e98818e72a7184df7580dac4aa72ac41c3",
+      "size": 104
+    },
+    {
+      "rfilename": "export-onnx.py",
+      "blobId": "97d9a506eac7081316eec0bfbd5d37dc242819f6",
+      "size": 5905
+    },
+    {
+      "rfilename": "model.int8.onnx",
+      "blobId": "e0066cc153e9efed3c626d59ce4d6ded3c945f00",
+      "size": 239233841,
+      "lfs": {
+        "sha256": "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51",
+        "size": 239233841,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "model.onnx",
+      "blobId": "2f27353034ec09216c5ff32af4eb8e363c2918fe",
+      "size": 937617178,
+      "lfs": {
+        "sha256": "977016bd9c79f9eb343430b5cc305e07ab64d5212dff41b0dcfa1694bee9a8cb",
+        "size": 937617178,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "test_wavs/en.wav",
+      "blobId": "6140dfd30ae6ee4e7af07717ca171583150ffcb3",
+      "size": 228908
+    },
+    {
+      "rfilename": "test_wavs/ja.wav",
+      "blobId": "2ca0e04bd3f613230950a401c401fc9c32c91af8",
+      "size": 230444
+    },
+    {
+      "rfilename": "test_wavs/ko.wav",
+      "blobId": "fbdb3c03fbcca400179a1a2a8909312bad9f3ded",
+      "size": 147500
+    },
+    {
+      "rfilename": "test_wavs/yue.wav",
+      "blobId": "0c01222698b352fa4fc4734a3f45afcabe0032c8",
+      "size": 164780
+    },
+    {
+      "rfilename": "test_wavs/zh.wav",
+      "blobId": "24a2bfc5c039f9d97db2cf1f2461699b582e0a90",
+      "size": 178988
+    },
+    {
+      "rfilename": "tokens.txt",
+      "blobId": "2cfc92fc2ff26aaa690b7c01fd96b41109413881",
+      "size": 315894
+    }
+  ]
+}

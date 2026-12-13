@@ -1,0 +1,11 @@
+{
+  "Apache-2.0.txt": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+  "NOTICE.txt": "4217b542d918b0287c9c211689b5f2c33b3286d8394148ad4dacc1a0a6eccde0",
+  "gtcrn-license.txt": "c467165e5860b4a7494ef4a6e2788e4115d95b5b8989bb5f86287089adddf794",
+  "gtcrn.onnx": "b4718df6228e7bdf1a8a435cf98f838636eb2fd331acabf86ba87c5192ebcb87",
+  "macbert.int8.onnx": "abbf7cc723acdacc1e7f3fa65a8fa4b7792e233e5585fcbc13486ae1b9275fae",
+  "punct.int8.onnx": "65a3fb9f5ad7bfb96bf69e0dc4481df97f6ee60513c1d94ce981ba6effd524b1",
+  "pypinyin-LICENSE.txt": "1e6c90014b4912815c296ee64bb6f6280af47e6d4c5d80e86232dfc5defe764c",
+  "sounds.z": "bc554fa0bc727d23a4ab7756c71d2431d76cf9a50f0c4b4c0272725d0d2d897f",
+  "vocab.txt": "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
+}

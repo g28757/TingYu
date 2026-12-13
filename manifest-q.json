@@ -1,0 +1,151 @@
+{
+  "id": "paloik/Qwen3-ASR-1.7B-int8-ov",
+  "sha": "37493127c9191a7b7340e695e97045465c0a55cb",
+  "siblings": [
+    {
+      "rfilename": ".gitattributes",
+      "blobId": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+      "size": 1570
+    },
+    {
+      "rfilename": "README.md",
+      "blobId": "f2e39008f71257f8aaab4bfc59911042cee19c77",
+      "size": 1544
+    },
+    {
+      "rfilename": "added_tokens.json",
+      "blobId": "0392e6cfed1ceb0679ecad2450fbacc40dfca138",
+      "size": 1566
+    },
+    {
+      "rfilename": "chat_template.jinja",
+      "blobId": "5a49c7491040017bb9018327dc1fcc2d8a993798",
+      "size": 1099
+    },
+    {
+      "rfilename": "config.json",
+      "blobId": "cc2e204350cdf772716b3203cfdb20e1b7bf8e36",
+      "size": 5820
+    },
+    {
+      "rfilename": "generation_config.json",
+      "blobId": "f85b9d1b2d942b840db19f8fc324e91d56e48b90",
+      "size": 166
+    },
+    {
+      "rfilename": "merges.txt",
+      "blobId": "31349551d90c7606f325fe0f11bbb8bd5fa0d7c7",
+      "size": 1671853
+    },
+    {
+      "rfilename": "openvino_audio_encoder_model.bin",
+      "blobId": "9f1e3f2ca246484d3785e2f546dd8e58fee6d9c4",
+      "size": 324604796,
+      "lfs": {
+        "sha256": "bd43880884419b1854a4d2fd0bb05204feb15ca837a13af8f296a73127348aca",
+        "size": 324604796,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "openvino_audio_encoder_model.xml",
+      "blobId": "277f790f94303ffd2d41aa310b7d1ed44ea63ef4",
+      "size": 1075109
+    },
+    {
+      "rfilename": "openvino_config.json",
+      "blobId": "00802f80b7301b507ca952f7499ff6407ae94def",
+      "size": 470
+    },
+    {
+      "rfilename": "openvino_detokenizer.bin",
+      "blobId": "0b25b8341ebfd31eac89d9d82f90b8bcd52d3d45",
+      "size": 2190496,
+      "lfs": {
+        "sha256": "5d61185747c1da506c668eb78d79b2a4f3431b38a62c4ba53a5817cb7357bdb8",
+        "size": 2190496,
+        "pointerSize": 132
+      }
+    },
+    {
+      "rfilename": "openvino_detokenizer.xml",
+      "blobId": "af3e3fc312f071702a400a0b178fab00fc1a89f9",
+      "size": 6956
+    },
+    {
+      "rfilename": "openvino_language_model.bin",
+      "blobId": "e47a0378f8aa0543c4300447ed7c8b2c5bc10928",
+      "size": 1722398017,
+      "lfs": {
+        "sha256": "7471e8231f9eb6f2d0289af6d2c145bfdd1902e14d51e5d5eecf3ae43483d4ad",
+        "size": 1722398017,
+        "pointerSize": 135
+      }
+    },
+    {
+      "rfilename": "openvino_language_model.xml",
+      "blobId": "4c2b9792b17c4d0f593b0f083150186c3795a42e",
+      "size": 2551711
+    },
+    {
+      "rfilename": "openvino_text_embeddings_model.bin",
+      "blobId": "867e08d0f630348dddc7a279d84331e4c3590f82",
+      "size": 311468804,
+      "lfs": {
+        "sha256": "708da3731452a762c8991024c1e0924e7c33beff458be0f564683a42b3189b4c",
+        "size": 311468804,
+        "pointerSize": 134
+      }
+    },
+    {
+      "rfilename": "openvino_text_embeddings_model.xml",
+      "blobId": "a65bddc3516231e8dd392a5471ae4956574b7696",
+      "size": 5945
+    },
+    {
+      "rfilename": "openvino_tokenizer.bin",
+      "blobId": "3adec2ae19788c74be77e591b7eec476dd2990d1",
+      "size": 5590740,
+      "lfs": {
+        "sha256": "07b764efecf0fc0573559051f5f46778dca48dd6738fc4adaf6427ac3001da8e",
+        "size": 5590740,
+        "pointerSize": 132
+      }
+    },
+    {
+      "rfilename": "openvino_tokenizer.xml",
+      "blobId": "94e164399dc092a6545d2b12c68874d43f619d47",
+      "size": 26844
+    },
+    {
+      "rfilename": "preprocessor_config.json",
+      "blobId": "75e4c8b236a4eb03aff21b82e719030f3b0f8721",
+      "size": 357
+    },
+    {
+      "rfilename": "special_tokens_map.json",
+      "blobId": "fca9909b535ff91b68474e5ee7258e1574e60d1e",
+      "size": 1008
+    },
+    {
+      "rfilename": "tokenizer.json",
+      "blobId": "9e0e26a30e9d33140e6d0a7b94a8e368be879f9f",
+      "size": 11429377,
+      "lfs": {
+        "sha256": "bd2a97b55c8f7f9c328c73ee9b9178771037e9f566dfca8e238a063d41cbac92",
+        "size": 11429377,
+        "pointerSize": 133
+      }
+    },
+    {
+      "rfilename": "tokenizer_config.json",
+      "blobId": "c581f7a4e46f8c1260b01702430cb1a6642661f6",
+      "size": 12488
+    },
+    {
+      "rfilename": "vocab.json",
+      "blobId": "4783fe10ac3adce15ac8f358ef5462739852c569",
+      "size": 2776833
+    }
+  ]
+}
