@@ -29,6 +29,14 @@ internal class RangeFixture {
                         if (values[0] == "SELECT") editor.Select(int.Parse(values[1]), int.Parse(values[2]));
                         if (values[0] == "FOCUS") { form.Activate(); editor.Focus(); }
                         if (values[0] == "NEXT") other.Focus();
+                        if (values[0] == "LOCK") editor.ReadOnly = true;
+                        if (values[0] == "READ") {
+                            Console.WriteLine("TEXT " + Convert.ToBase64String(Encoding.UTF8.GetBytes(editor.Text))
+                                + " " + Convert.ToBase64String(Encoding.UTF8.GetBytes(other.Text))
+                                + " " + editor.Focused);
+                            Console.Out.Flush();
+                            return;
+                        }
                         Console.WriteLine(form.Handle.ToInt64() + " " + Process.GetCurrentProcess().Id + " " + editor.Handle.ToInt64() + " " + editor.Focused);
                         Console.Out.Flush();
                     }));

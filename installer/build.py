@@ -119,6 +119,7 @@ def build_payload():
     reader = build_reader.build()
     files.update({name: ROOT/name for name in stage.APP_FILES})
     files['TingYuRange.exe'] = reader
+    files['TingYuInput.exe'] = build_reader.build(writer=True)
     files['ThirdParty.txt'] = HERE/'ThirdParty.txt'
     for doc in ['README.md', 'README.en.md', 'docs/models.md', 'docs/guide.zh-CN.md', 'docs/guide.en.md',
                 'docs/images/dictation.png', 'docs/images/replay.png', 'docs/images/installer.png']:

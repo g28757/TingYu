@@ -7,9 +7,9 @@ $files = @('frontend.py', 'phonetics.py', 'pronunciation.py', 'learning.py', 'la
            'isolation.py', 'voiceprint.py', 'voice_ui.py', 'prosody.py',
            'recordings.py', 'playback.py', 'replay_ui.py', 'review_ui.py',
            'acoustics.py','wasapi.py','accent.py','punctuation.py',
-           'vocabulary.py', 'observer.py', 'learning_ui.py', 'endpoints.py', 'desktop.py', 'ui.py', 'stream.py', 'memory.py', 'app.py')
+           'vocabulary.py', 'observer.py', 'learning_ui.py', 'endpoints.py', 'desktop.py', 'live_input.py', 'ui.py', 'stream.py', 'memory.py', 'app.py')
 $dist = Join-Path $PSScriptRoot 'work\dist'
-$assets = @('TingYuRange.exe', 'models\learning\Apache-2.0.txt', 'models\learning\gtcrn.onnx',
+$assets = @('TingYuRange.exe', 'TingYuInput.exe', 'models\learning\Apache-2.0.txt', 'models\learning\gtcrn.onnx',
             'models\learning\punct.int8.onnx',
             'models\voice\n22b.onnx', 'models\voice\vox-c.onnx', 'models\voice\vox-e.onnx',
             'models\voice\camp.onnx', 'models\voice\near-license.txt', 'models\voice\near-notice.txt',
@@ -41,7 +41,7 @@ if (!$Elevated) {
     $process = Start-Process -FilePath "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -WindowStyle Hidden -Verb RunAs -PassThru -Wait -ArgumentList $arguments
     if ($process.ExitCode -ne 0) { throw 'Desktop update failed.' }
 } else {
-    # Only this allowlist of desktop code, the reader and verified new assets.
+    # Only this allowlist of desktop code, input helpers and verified new assets.
     # Existing ASR weights, the Python runtime, service configuration and profiles stay in place.
     $destination = Join-Path $install 'models\learning'
     $voiceFolder = Join-Path $install 'models\voice'

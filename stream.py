@@ -198,6 +198,8 @@ class Session:
         self.reviewed = 0
         self.adaptive = False
         self.update, self.finished, self.meter, self.error = update, finished, meter, error
+        self.live = None
+        self.settled = set()
         self.lock = threading.Lock()
         self.text = {}
         self.current = 0
@@ -271,8 +273,11 @@ class Session:
                 with self.lock:
                     self.current += 1
                     self.anchors.pop(index, None)
-                    if self.text.pop(index, None):
-                        self.update(join_parts(self.text[i] for i in sorted(self.text)))
+                    self.settled.add(index)
+                    # Resolve the slot explicitly. A rejected voice must retract
+                    # its own tentative text and never displace the next segment.
+                    self.text[index] = ""
+                    self._report()
                 if mine:
                     # A later accepted phrase must never advance the review
                     # boundary past a rejected one. Check this interval now.
@@ -286,8 +291,11 @@ class Session:
         take = self.take
         if take is not None:
             take.capture(audio, start)
-        if self.plan and self.plan.accent and not self.final_alignment:
-            # Share the existing preview lane, in parallel with ASR. Never wait for alignment.
+        if ((self.plan and self.plan.accent and not self.final_alignment) or
+                (self.live and not self._replay and len(audio)>=3200)):
+            # Short presses may end before the first periodic draft. Reuse the
+            # alignment lane for a fast pass over the *accepted* segment only.
+            # Final recognition stays independent and can always win the race.
             self._queue_preview(audio, align=True)
         self.current += 1
         if not self._replay:
@@ -394,31 +402,44 @@ class Session:
                     logging.warning("Audio scheduling hint unavailable.")
             self.selector = None
             self.finals.put(None)
-            if self.plan and self.plan.accent and not self.cancelled.is_set():
+            if (self.live or (self.plan and self.plan.accent)) and not self.cancelled.is_set():
                 self.drafts.put(None)
             else:
                 self._queue_preview(None)
 
-    def _show(self, index, text, draft=False):
+    def _report(self):
+        """Publish UI text and a gap-free edit in the same order under self.lock."""
+        ordered = sorted(self.text)
+        self.update(join_parts(self.text[i] for i in ordered))
+        if self.live and not self.cancelled.is_set():
+            end = next((i for i,key in enumerate(ordered) if i!=key),len(ordered))
+            self.live(join_parts(self.text[i] for i in range(end)))
+
+    def _show(self, index, text, draft=False, accepted=False):
         with self.lock:
-            if self.cancelled.is_set() or self.done or (draft and index < self.current):
+            if (self.cancelled.is_set() or self.done or index in self.settled or
+                    (draft and not accepted and index < self.current)):
                 return
-            if text:
+            if not draft:
+                self.settled.add(index)
+            if text or not draft:
                 self.text[index] = text
-                self.update(join_parts(self.text[i] for i in sorted(self.text)))
+                self._report()
 
     def _preview(self):
         while (job := self.drafts.get()) is not None:
             index, audio, align = job
-            if (not align and index < self.current) or self.cancelled.is_set():
+            if (self.done or index in self.settled or (not align and index < self.current)
+                    or self.cancelled.is_set()):
                 continue
             try:
                 result = self.call('preview', packet(audio, adaptive=self.adaptive))
                 if result.get("ticks") and self.plan and self.plan.accent:
                     with self.lock:
-                        self.anchors[index] = result["ticks"]
-                if not align:
-                    self._show(index, result['text'], draft=True)
+                        if index not in self.settled and not self.done:
+                            self.anchors[index] = result["ticks"]
+                if not align or self.live:
+                    self._show(index, result['text'], draft=True, accepted=align)
             except Exception as e:
                 logging.warning("Preview unavailable: %s", type(e).__name__)
 

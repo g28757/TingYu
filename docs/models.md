@@ -50,11 +50,23 @@ Setup checks pinned PyPI wheels and model files. Large models are verified in 2 
 
 ## 构建与验证 · Packaging and verification
 
-- [build_reader.py](../build_reader.py) 和 [RangeReader.cpp](../RangeReader.cpp) 构建用于核对输入框短文本的本机程序。组件需要 Visual Studio 的 x64 C++ 工具链和 Windows SDK。
+- [build_reader.py](../build_reader.py) 使用 Visual Studio 的 x64 C++ 工具链和 Windows SDK 构建两个组件。[InputWriter.cpp](../InputWriter.cpp) 负责定位输入框和写入本次听写，[RangeReader.cpp](../RangeReader.cpp) 负责定稿后的短时纠错观察。
 - [stage.py](../stage.py) 在 `work\dist` 组装运行环境、应用代码及校验后的模型。请在支持硬链接的本地文件系统中构建。不要把整个输出目录或用户数据目录提交到 Git。
 - [安装开机服务.cmd](../安装开机服务.cmd) 调用 [Install.ps1](../Install.ps1) 与 [Install-Service.ps1](../Install-Service.ps1)，创建 Windows 自动服务、桌面快捷方式和登录后运行的托盘入口。
 
-The native reader is built with the x64 MSVC toolchain and Windows SDK. The staging script collects the runtime, app and verified assets in `work\dist`. Build on a local volume that supports hard links. Keep generated packages and user data out of Git. The installer registers a Windows service, creates desktop shortcuts and starts the tray client after sign-in.
+The native writer and correction reader are built with the x64 MSVC toolchain and Windows SDK. The staging script collects the runtime, app and verified assets in `work\dist`. Build on a local volume that supports hard links. Keep generated packages and user data out of Git. The installer registers a Windows service, creates desktop shortcuts and starts the tray client after sign-in.
+
+边说边写的测试使用独立 Windows 桌面、临时文本框和模拟麦克风。浏览器测试使用独立的临时配置和本机页面。它们验证真实控件的选区和最终文字，不向当前桌面发送模拟按键。最后两项分别需要本机装有 Chrome、Edge。
+
+Live typing tests use temporary fields and a simulated microphone on an isolated Windows desktop. Browser tests use a temporary profile and a local page. They verify the actual selection and resulting text using test-only input delivery. They never inject global keystrokes into your session. The last two commands require Chrome and Edge respectively.
+
+```powershell
+python tests\check_input_writer.py
+python tests\check_live_input.py --reuse
+python tests\check_qt_input.py --reuse
+python tests\check_web_input.py --reuse
+python tests\check_web_input.py --reuse --edge
+```
 
 打包完成后，可在仓库根目录运行以下命令检查运行环境和资源。这个检查使用临时档案，不需要启动麦克风。加上 `--live` 可以在已安装的服务上复测本机推理。
 

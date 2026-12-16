@@ -4,7 +4,7 @@ from __future__ import annotations
 import ctypes as ct
 from ctypes import wintypes as wt
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import logging
 import os
 import threading
@@ -49,6 +49,10 @@ class _GuiInfo(ct.Structure):
     ]
 
 
+class _LastInput(ct.Structure):
+    _fields_ = [("size", wt.UINT), ("time", wt.DWORD)]
+
+
 _user32 = ct.WinDLL("user32", use_last_error=True)
 
 
@@ -68,6 +72,7 @@ _iconic = _function("IsIconic", wt.BOOL, wt.HWND)
 _show = _function("ShowWindow", wt.BOOL, wt.HWND, ct.c_int)
 _thread_of = _function("GetWindowThreadProcessId", wt.DWORD, wt.HWND, ct.POINTER(wt.DWORD))
 _gui_info = _function("GetGUIThreadInfo", wt.BOOL, wt.DWORD, ct.POINTER(_GuiInfo))
+_last_input = _function("GetLastInputInfo", wt.BOOL, ct.POINTER(_LastInput))
 _classname = _function("GetClassNameW", ct.c_int, wt.HWND, wt.LPWSTR, ct.c_int)
 _style = _function("GetWindowLongW", wt.LONG, wt.HWND, ct.c_int)
 _message_timeout = _function("SendMessageTimeoutW", wt.LPARAM, wt.HWND, wt.UINT, wt.WPARAM,
@@ -271,6 +276,12 @@ class Target:
     window: int
     pid: int
     focus: int
+    # Collected from Windows at the original key-down. Legacy explicit targets
+    # (e.g. manual "Input") need only the window and control identity.
+    thread: int = field(default=0, compare=False)
+    edit_pid: int = field(default=0, compare=False)
+    edit_thread: int = field(default=0, compare=False)
+    input_stamp: int = field(default=0, compare=False)
 
 
 def _window_class(hwnd: int) -> str:
@@ -320,8 +331,27 @@ def empty_classic_edit(target: Target | None) -> bool:
                 and length.value == 0)
 
 
+def native_cursor(target: Target):
+    """Snapshot selection and length, never field text. None means a shared/custom HWND."""
+    control = _window_class(target.focus).removeprefix("windowsforms10.")
+    if not (control == "edit" or control.startswith(("edit.", "richedit"))):
+        return None
+    if _style(target.focus, -16) & (0x20 | 0x800):
+        raise RuntimeError("此输入框受保护或只读")
+    lo, hi, length, result = wt.DWORD(), wt.DWORD(), ct.c_size_t(), ct.c_size_t()
+    if (not _message_timeout(target.focus, 0x000E, 0, 0, 0x22, 18, ct.byref(length))
+            or not _message_timeout(target.focus, 0x00B0, ct.addressof(lo), ct.addressof(hi),
+                                    0x22, 18, ct.byref(result))
+            or not lo.value <= hi.value <= length.value):
+        raise RuntimeError("无法确认原输入位置")
+    return lo.value, hi.value, length.value
+
+
 def focus_target() -> Target | None:
     """Capture the foreground application and focused control, without reading its text."""
+    last = _LastInput(ct.sizeof(_LastInput))
+    if not _last_input(ct.byref(last)):
+        return None
     hwnd = _foreground()
     if not hwnd:
         return None
@@ -338,7 +368,10 @@ def focus_target() -> Target | None:
     if (control == "edit" or control.startswith(("richedit", "windowsforms10.edit.",
             "windowsforms10.richedit"))) and _style(info.focus, -16) & 0x20:
         return None
-    return Target(hwnd, pid, info.focus)
+    edit_thread, edit_pid = _identity(info.focus)
+    if not edit_thread or not edit_pid or _foreground() != hwnd:
+        return None
+    return Target(hwnd, pid, info.focus, thread, edit_pid, edit_thread, last.time)
 
 
 def _virtual(vk, up=False):

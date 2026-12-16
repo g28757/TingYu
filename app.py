@@ -20,6 +20,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication
 
 import desktop
+import live_input
 import ipc
 import language
 import frontend
@@ -126,6 +127,7 @@ class Utterance:
     session: Session
     target: desktop.Target | None
     hotkey: bool
+    bound: bool = False
     parts: list[str] = field(default_factory=list)
     traces: list[Trace] = field(default_factory=list)
     delivered: int = 0
@@ -134,6 +136,8 @@ class Utterance:
 
 
 class Controller(QObject):
+    pressed_target = Signal(object)
+    revision = Signal(int, str)
     status = Signal(str, bool, tuple)
     changed = Signal(str)
     draft = Signal(int, str)
@@ -162,6 +166,10 @@ class Controller(QObject):
         self.recent = []
         self.active_app = ""
         self.observer = Observer(self)
+        self.delivery = live_input.Delivery(
+            self, lambda hotkey: (hotkey and self.hotkey.only_shortcut_modifiers()) or
+            not desktop.modifiers_down(), self.written, w.keep_for_copy)
+        self.delivery.changed.connect(self.sync_state)
         self.practice = Practice(self)
         w.practice_requested.connect(self.practice.open)
         w.reading_requested.connect(self.practice.open_reading)
@@ -195,10 +203,14 @@ class Controller(QObject):
         w.settings_changed.connect(self.apply_settings)
         w.clear_history.connect(self.clear_history)
         w.quit_requested.connect(QApplication.quit)
-        self.hotkey.pressed.connect(self.press_hotkey, Qt.QueuedConnection)
+        # Take the window identity in the key-down callback, before the queued
+        # startup can be delayed by UI work or a focus change.
+        self.hotkey.pressed.connect(lambda: self.pressed_target.emit(desktop.focus_target()))
+        self.pressed_target.connect(self.press_hotkey, Qt.QueuedConnection)
         self.hotkey.released.connect(self.release_hotkey, Qt.QueuedConnection)
         self.status.connect(self.on_status)
         self.draft.connect(self.preview, Qt.QueuedConnection)
+        self.revision.connect(self.write_revision, Qt.QueuedConnection)
         self.segment.connect(self.accept_segment, Qt.QueuedConnection)
         self.changed.connect(w.set_text)
         self.completed.connect(self.finish, Qt.QueuedConnection)
@@ -254,7 +266,7 @@ class Controller(QObject):
         target = desktop.focus_target()
         if target and not self.jobs:
             self.last_target = target
-        if (self.jobs or self.recent or self.observer.target or self.practice.session
+        if (self.jobs or self.delivery.channels or self.window.pending_copy or self.recent or self.observer.target or self.practice.session
                 or self.voice.recording or self.recordings.dialog):
             # Stop recording when the interactive desktop is locked or switched.
             user = ctypes.windll.user32
@@ -263,6 +275,8 @@ class Controller(QObject):
             if front:
                 user.CloseDesktop(ctypes.c_void_p(front))
             if not front:
+                self.delivery.cancel()
+                self.window.clear_pending_copy()
                 self.voice.interrupt()
                 self.practice.abort()
                 self.recordings.interrupt()
@@ -274,6 +288,7 @@ class Controller(QObject):
                 self.stop()
             elif self.session and time.monotonic()-self.started >= 900:
                 self.jobs[self.serial].target = None
+                self.delivery.cancel()
                 self.stop()
 
     def set_devices(self, inputs):
@@ -474,6 +489,7 @@ class Controller(QObject):
 
     def clear_history(self):
         self.save(self.memory.clear_history)
+        self.window.clear_pending_copy()
         self.recent.clear()
         self.observer.reset()
         self.window.set_history(self.memory.history)
@@ -489,7 +505,9 @@ class Controller(QObject):
         self.window.set_settings(self.memory.settings)
         if old["history"] and not self.memory.settings["history"]:
             self.recent.clear()
+            self.window.clear_pending_copy()
         if not self.memory.settings["auto_insert"]:
+            self.delivery.cancel()
             self.observer.reset()
         self.window.set_history(self.memory.history)
         self.refresh_engine()
@@ -501,13 +519,13 @@ class Controller(QObject):
         else:
             self.begin('tray')
 
-    def press_hotkey(self):
+    def press_hotkey(self, target):
         # WM_HOTKEY may have waited behind a modal dialog or a busy UI thread.
         if self.hotkey.held():
             if self.practice.dialog:
                 self.practice.start("hotkey")
             else:
-                self.begin('hotkey')
+                self.begin('hotkey', target)
 
     def release_hotkey(self):
         self.practice.end("hotkey")
@@ -517,7 +535,7 @@ class Controller(QObject):
         if self.source == source:
             self.stop()
 
-    def begin(self, source):
+    def begin(self, source, target=None):
         if self.session or self.voice.dialog:
             return
         if not self.ready:
@@ -525,7 +543,8 @@ class Controller(QObject):
             return
         if QApplication.activeModalWidget():
             return
-        target = desktop.focus_target()
+        if source != 'hotkey':
+            target = desktop.focus_target()
         number = self.serial + 1
         if self.memory.learning.cfg["voice"] == "mine" and not self.voice.store.exists:
             self.window.notify("只听我需要声音档案，请先在设置中录入")
@@ -542,17 +561,32 @@ class Controller(QObject):
                           segment=lambda text: self.segment.emit(number, text))
         if self.memory.settings["recordings"]:
             session.take = Take()
+        item = Utterance(session, target, source=='hotkey')
         try:
             session.open_input(self.mic, self.memory.settings['device'],
                                lambda: self.input_ready.emit(number),
                                builtin_lead=(source in ('hotkey', 'button') and
                                              self.memory.settings.get("builtin_lead") is True))
+            # Start binding immediately after the non-blocking mic request.
+            # Never wait for a model, audio packet or personalization lookup.
+            if self.memory.settings["auto_insert"]:
+                if isinstance(target, desktop.Target) and target.thread:
+                    item.bound = True
+                    live = self.memory.settings["live_insert"]
+                    if live:
+                        session.live = lambda text: self.revision.emit(number,text)
+                    self.delivery.bind(number,target,item.hotkey,live)
+                elif item.hotkey and not target:
+                    item.bound = True
+                    self.delivery.stopped[number] = "UNSAFE"
             # Prepare personalization while the endpoint starts. The complete
             # first packet can already queue, but workers start only below.
             plan = session.plan = self.memory.plan(desktop.application_name(target))
         except Exception as e:
             self.mic.stop()
             session.cancel()
+            if item.bound:
+                self.delivery.finish(number,"")
             self.input_watcher.request()
             self.window.notify(str(e))
             return
@@ -568,7 +602,7 @@ class Controller(QObject):
         self.active_app = plan.profile.app
         self.window.set_application(plan.profile)
         self.serial = number
-        self.jobs[number] = Utterance(session, target, source=='hotkey')
+        self.jobs[number] = item
         self.started = time.monotonic()
         self.session = session
         self.source = source
@@ -595,6 +629,8 @@ class Controller(QObject):
         if not session.received:
             session.cancel()
             item.text = ""
+            if item.bound:
+                self.delivery.finish(self.serial,"")
         else:
             session.stop()
         self.window.set_level(0)
@@ -604,7 +640,7 @@ class Controller(QObject):
         active = self.session is not None
         ready = active and self.session.received
         using_builtin = ready and getattr(self.mic, "using_builtin", False) is True
-        pending = len(self.jobs) - int(active)
+        pending = len(self.jobs.keys() | self.delivery.finishing()) - int(active)
         w = self.window
         if (w.recording, w.pending, w.listening, w.using_builtin) != (active, pending, ready, using_builtin):
             w.set_capture_state(active, pending, ready, using_builtin=using_builtin)
@@ -626,6 +662,18 @@ class Controller(QObject):
         if number == self.serial and item and item.text is None:
             self.changed.emit(text)
 
+    def write_revision(self, number, text):
+        item = self.jobs.get(number)
+        if item and item.bound and not item.error and item.target and item.text is None:
+            self.delivery.preview(number,text,item.session.voice_mode=="mine")
+
+    def written(self, target, trace, empty):
+        learning = self.memory.learning
+        if learning.cfg["observe"] and desktop.focus_target()==target:
+            profile = learning.profile(trace.app)
+            if profile.observe:
+                self.observe_write(target,trace,profile,empty)
+
     def show_level(self, number, value):
         if number == self.serial and self.session:
             self.window.set_level(value)
@@ -646,6 +694,8 @@ class Controller(QObject):
         if trace.text:
             item.parts.append(trace.text)
             item.traces.append(trace)
+            if item.bound and not item.error and item.target:
+                self.delivery.segment(number,join_parts(item.parts),trace)
             self.drain()
 
     def finish(self, number, raw, failed):
@@ -658,6 +708,8 @@ class Controller(QObject):
         item.text = (raw.strip() if failed else join_parts(item.parts))
         if failed and not item.error:
             item.error = "有片段识别失败，请在听写台检查文字"
+        if item.bound:
+            self.delivery.finish(number,item.text,failed or bool(item.error))
         self.drain()
 
     def observe_write(self, target, trace, profile, empty=False):
@@ -678,7 +730,7 @@ class Controller(QObject):
             item = self.jobs[number]
             auto = bool(not item.error and m.settings['auto_insert'] and item.target)
             while item.delivered < len(item.parts):
-                if auto:
+                if auto and not item.bound:
                     dictating = item.hotkey and self.hotkey.only_shortcut_modifiers()
                     if not dictating and desktop.modifiers_down():
                         self.retry.start()
@@ -738,7 +790,7 @@ class Controller(QObject):
                 w.notify("没有听到清晰的近讲人声")
             elif not text:
                 w.notify('没有听到清晰的语音，请检查麦克风')
-            elif not auto:
+            elif not auto and not (item.hotkey and m.settings["auto_insert"]):
                 self.show_when_done = True
         self.sync_state()
         if not self.jobs:
@@ -761,6 +813,7 @@ class Controller(QObject):
                 self.observe_write(self.last_target, Trace(text, profile.app), profile)
 
     def shutdown(self):
+        self.delivery.shutdown()
         self.input_watcher.close()
         self.voice.abort()
         self.practice.abort()

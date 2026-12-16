@@ -36,7 +36,7 @@ def build_runtime():
     (runtime/'python312._pth').write_text('DLLs\nLib\n.\nLib\\site-packages\nimport site\n',encoding='ascii')
 
 
-APP_FILES = ['app.py','engine.py','ipc.py','service.py','memory.py','stream.py',
+APP_FILES = ['app.py','engine.py','ipc.py','service.py','memory.py','stream.py','live_input.py',
                  'sense.py','desktop.py','endpoints.py','ui.py','tingyu.ico','benchmark.py','vad_npu.py',
                  'learning.py','language.py','phonetics.py','pronunciation.py','personal.py',
                  'vocabulary.py','observer.py','learning_ui.py','frontend.py',
@@ -51,6 +51,7 @@ APP_FILES = ['app.py','engine.py','ipc.py','service.py','memory.py','stream.py',
 def build_app():
     from build_reader import build as build_reader
     copy(build_reader(), out / 'TingYuRange.exe')
+    copy(build_reader(writer=True), out / 'TingYuInput.exe')
     for file in APP_FILES:
         copy(root/file, out/file)
     for src in (root/'models').rglob('*'):
