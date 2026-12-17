@@ -1,4 +1,4 @@
-"""Build the Windows UI Automation helpers for dictation and correction."""
+"""Build the isolated Windows UI Automation range reader. Only needed to package the app."""
 from pathlib import Path
 import os
 import subprocess
@@ -7,10 +7,8 @@ ROOT = Path(__file__).resolve().parent
 WPF = Path(os.environ["SystemRoot"]) / "Microsoft.NET" / "Framework64" / "v4.0.30319" / "WPF"
 
 
-def build(test=False, *, writer=False):
-    name = "Input" if writer else "Range"
-    source = ROOT / ("InputWriter.cpp" if writer else "RangeReader.cpp")
-    dest = ROOT / "work" / (("Test" if test else "TingYu") + name + ".exe")
+def build(test=False):
+    dest = ROOT / "work" / ("TestRange.exe" if test else "TingYuRange.exe")
     dest.parent.mkdir(exist_ok=True, parents=True)
     programs = Path(os.environ["ProgramFiles(x86)"])
     locator = programs / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
@@ -25,8 +23,8 @@ def build(test=False, *, writer=False):
     args = [str(tools/"bin"/"Hostx64"/"x64"/"cl.exe"), "/nologo", "/std:c++17", "/EHsc", "/MT",
             "/O2", "/W3", "/GS", "/guard:cf", "/utf-8", "/DUNICODE", "/D_UNICODE"]
     if test:
-        args.append("/DTINGYU_INPUT_FIXTURE" if writer else "/DTINGYU_RANGE_FIXTURE")
-    subprocess.run([*args, *["/I" + str(d) for d in includes], str(source),
+        args.append("/DTINGYU_RANGE_FIXTURE")
+    subprocess.run([*args, *["/I" + str(d) for d in includes], str(ROOT/"RangeReader.cpp"),
                     "/Fo:" + str(dest.with_suffix(".obj")), "/Fe:" + str(dest),
                     "/link", "/SUBSYSTEM:WINDOWS", "/DYNAMICBASE", "/NXCOMPAT", "/guard:cf",
                     *["/LIBPATH:" + str(d) for d in libs],
@@ -37,4 +35,3 @@ def build(test=False, *, writer=False):
 
 if __name__ == "__main__":
     print(build())
-    print(build(writer=True))

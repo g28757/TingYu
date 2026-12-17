@@ -776,7 +776,6 @@ class Window(QMainWindow):
         self.using_builtin = False
         self._inputs = None
         self.pending = 0
-        self.pending_copy = {}
         self.rules = {}
         self.settings = {}
         self.scope_for = lambda text, pos: ""
@@ -879,18 +878,6 @@ class Window(QMainWindow):
         self.start.ended.connect(self.hold_ended.emit)
         row.addWidget(self.start)
         editor = card(layout, 6, (16, 16, 16, 12))
-        self.copy_bar = QFrame()
-        self.copy_bar.setStyleSheet("QFrame {background:#fff4ce;border-radius:6px;} QLabel {color:#694600;}")
-        warning = box(self.copy_bar, True, (10, 3, 5, 3), 4)
-        self.copy_note = label("", "sub")
-        self.copy_note.setTextFormat(Qt.PlainText)
-        self.copy_note.setMinimumWidth(0)
-        warning.addWidget(self.copy_note, 1)
-        self.copy_result = button("复制全文", "quiet", "copy", INK, self._copy_pending)
-        warning.addWidget(self.copy_result)
-        warning.addWidget(button("忽略", "quiet", callback=self._dismiss_pending))
-        editor.addWidget(self.copy_bar)
-        self.copy_bar.hide()
         self.stack = QStackedWidget()
         editor.addWidget(self.stack, 1)
         welcome = QWidget()
@@ -960,43 +947,6 @@ class Window(QMainWindow):
     def _copy(self):
         QApplication.clipboard().setText(self.editor.toPlainText())
         self.notify("已复制到剪贴板")
-
-    def keep_for_copy(self, number, text, reason):
-        """Hold the final locally without refocusing the app or changing the clipboard."""
-        if not text:
-            return
-        self.pending_copy[number] = (text,reason)
-        if len(self.pending_copy)>30:
-            self.pending_copy.pop(min(self.pending_copy))
-        self._pending_state()
-        self.notify(reason + "，已停止自动输入。请到听写台复制全文。")
-
-    def _pending_state(self):
-        self.copy_bar.setVisible(bool(self.pending_copy))
-        if self.pending_copy:
-            text,reason = self.pending_copy[min(self.pending_copy)]
-            count = len(self.pending_copy)
-            status = f"待复制 {count} 条" if count>1 else reason
-            preview = self.copy_note.fontMetrics().elidedText(text.replace("\n"," "),Qt.ElideRight,150)
-            self.copy_note.setText(f"{status}  ·  {preview}")
-            self.copy_result.setToolTip("复制这次的完整定稿。原输入框可能保留了部分草稿。")
-        else:
-            self.copy_note.clear()
-
-    def _copy_pending(self):
-        if self.pending_copy:
-            QApplication.clipboard().setText(self.pending_copy[min(self.pending_copy)][0])
-            self._dismiss_pending()
-            self.notify("已复制完整定稿，粘贴前请检查原输入框是否已有草稿")
-
-    def _dismiss_pending(self):
-        if self.pending_copy:
-            self.pending_copy.pop(min(self.pending_copy))
-        self._pending_state()
-
-    def clear_pending_copy(self):
-        self.pending_copy.clear()
-        self._pending_state()
 
     def _clear(self):
         sheet = Sheet(self, "清空最近听写的文字？")
@@ -1292,10 +1242,7 @@ class Window(QMainWindow):
         option(audio, "edit", "语气辅助标点", "结合中文句意和句尾升调进一步复核问号", self.prosody)
         divider(audio)
         self.auto = Switch("自动输入", lambda on: self._change("auto_insert", on))
-        option(audio, "send", "自动输入", "离开原输入框即停止写入，完整结果可在听写台复制。", self.auto)
-        divider(audio)
-        self.live = Switch("边说边写", lambda on: self._change("live_insert", on))
-        option(audio, "edit", "边说边写", "先写入草稿，定稿时修正。部分输入框只支持追加稳定文字。", self.live)
+        option(audio, "send", "自动输入", "每个片段识别完成后立即写入输入框", self.auto)
         prefs.addSpacing(7)
         prefs.addWidget(label("隐私与设备", "section"))
         privacy = card(prefs, margin=(20, 3, 20, 3))
@@ -1350,7 +1297,6 @@ class Window(QMainWindow):
         self.settings.setdefault("transparency", DEFAULT_TRANSPARENCY)
         self.settings.setdefault("recordings", True)
         self.settings.setdefault("builtin_lead", False)
-        self.settings.setdefault("live_insert", True)
         value = self.settings["transparency"]
         with QSignalBlocker(self.transparency):
             self.transparency.setValue(value)
@@ -1360,8 +1306,6 @@ class Window(QMainWindow):
         self.hotkey.setText(keys)
         self.keys.setText(" " + keys)
         self.auto.setChecked(self.settings["auto_insert"])
-        self.live.setChecked(self.settings["live_insert"])
-        self.live.setEnabled(self.auto.isChecked() and not (self.recording or self.processing))
         self.builtin_lead.setChecked(self.settings["builtin_lead"])
         self.save_history.setChecked(self.settings["history"])
         self.save_recordings.setChecked(self.settings["recordings"])
@@ -1509,8 +1453,6 @@ class Window(QMainWindow):
         self.personal.reading_button.setEnabled(not active)
         self.editor.setReadOnly(active)
         self.hotkey.setEnabled(not active)
-        self.auto.setEnabled(not active)
-        self.live.setEnabled(not active and self.auto.isChecked())
         self.devices.setEnabled(not self.recording)
         self.builtin_lead.setEnabled(not self.recording)
         self._voice_state()
@@ -1540,8 +1482,6 @@ class Window(QMainWindow):
             hint = "文字会按听写顺序显示"
         elif not self.available:
             hint = "本地引擎暂未就绪"
-        elif self.settings["auto_insert"] and self.settings.get("live_insert"):
-            hint = "按住快捷键，看到绿色声波后开口。请保持原输入框的焦点"
         elif self.settings["auto_insert"]:
             hint = "按住快捷键，等麦克风就绪后说话，松开即可输入"
         else:

@@ -2,9 +2,7 @@
 
 [简体中文](README.md) · **English** · [User guide](docs/guide.en.md) · [GitHub](https://github.com/g28757/TingYu) · [Gitee](https://gitee.com/g28757/TingYu)
 
-TingYu is a local dictation app for Windows 11. It recognizes Mandarin, English and speech that switches between both languages. Focus a text field, hold **Ctrl + Win**, wait for the green waveform, speak and release. You can start another dictation while the previous one is still being processed.
-
-**Current source builds support [live typing](docs/guide.en.md#live-typing)**. TingYu types and revises a draft only while the field selected at the start of the press stays focused. Switching windows or fields ends automatic insertion for that press. The complete result stays in **听写台** (Dictation) for you to copy. The v1.0.0 installer below still inserts completed phrases.
+TingYu is a local dictation app for Windows 11. It recognizes Mandarin, English and speech that switches between both languages. Focus a text field, hold **Ctrl + Win**, wait for the green waveform, speak and release. The app inserts finished phrases as you pause. You can start another dictation while the previous one is still being processed.
 
 **Download for Windows 11 x64** · [GitHub installer](https://github.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe) · [Gitee installer](https://gitee.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe) · [Installation and removal guide](docs/guide.en.md)
 
@@ -24,10 +22,10 @@ This installer is unsigned. Compare its SHA-256 digest with the one on the [GitH
 
 1. Open **听屿** and wait for the engine status at the bottom left to show it is ready. Select a microphone under **设置** (Settings). The list refreshes when you connect or remove a device.
 2. Click inside Notepad and hold **Ctrl + Win**. An orange ring means the microphone is starting. Begin speaking when the waveform turns green and **可以说话了** (Ready to speak) appears.
-3. Try “请帮我检查 Python 项目里的 API 配置” or “Check the API settings in my Python project.” Release either key to stop recording. Let the text settle before editing or sending. TingYu never presses Enter to submit a message.
+3. Try “请帮我检查 Python 项目里的 API 配置” or “Check the API settings in my Python project.” Pause for the first phrase to appear. Release either key to stop recording. TingYu never presses Enter to submit a message.
 4. To correct a word, select it on **听写台** (Dictation), choose **标记纠错** (Mark an error) and confirm the intended spelling. Review or undo learned corrections under **个人学习** (Personal learning).
 
-The microphone stays closed between presses. Words spoken before the device starts delivering audio cannot be recovered. With a slow Bluetooth microphone, hold the shortcut across several sentences and let natural pauses separate them. Keep the original field focused until the text is final.
+The microphone stays closed between presses. Words spoken before the device starts delivering audio cannot be recovered. With a slow Bluetooth microphone, hold the shortcut across several sentences and let natural pauses separate them. Automatic insertion requires the original input field to stay focused. If an editor blocks simulated typing, copy the text from the dictation window.
 
 > **Available in source builds only.** If your Bluetooth microphone starts slowly, enable [内置麦补开头](docs/guide.en.md#optional-built-in-microphone-for-the-first-words) under **设置 → 听写** (Settings → Dictation). The built-in array can capture the first words while Bluetooth starts, then hand over automatically. This can pick up more background sound. The option is off by default and is absent from the v1.0.0 installer.
 
@@ -45,7 +43,7 @@ Before using **只听我** (Only me), enroll your voice under **管理我的声�
 
 ## Build and install
 
-**Environment** · Windows 11 x64, 64-bit CPython 3.12.10, [uv](https://docs.astral.sh/uv/), Visual Studio 2022 Build Tools with the C++ x64 toolchain and a Windows 10 or 11 SDK. MSVC builds the native input and correction helpers. Allow roughly 20 GB of free space for model files, build caches and the installed app, plus space for any recordings you keep.
+**Environment** · Windows 11 x64, 64-bit CPython 3.12.10, [uv](https://docs.astral.sh/uv/), Visual Studio 2022 Build Tools with the C++ x64 toolchain and a Windows 10 or 11 SDK. MSVC builds a small native text-range reader. Allow roughly 20 GB of free space for model files, build caches and the installed app, plus space for any recordings you keep.
 
 **Tested hardware** · Intel Core Ultra 7 155H, 32 GB of RAM, Intel Arc integrated graphics and Intel AI Boost. TingYu prefers the NPU for speech detection and live previews, the GPU for Qwen, and the CPU for FireRed. CPU fallback is available when an accelerator cannot be used. Other devices and drivers may behave differently.
 
@@ -84,7 +82,7 @@ Keep `--no-deps` in the first install command. The runtime only uses the ONNX fi
 .\安装开机服务.cmd
 ```
 
-Check each step for errors before continuing. `stage.py` compiles both native helpers, assembles an isolated runtime in `work\dist` and checks the models. The installer requests administrator approval, copies the app to `C:\Program Files\TingYu`, creates shortcuts and registers the automatic `TingYuASR` service. Initial model loading can take about a minute.
+Check each step for errors before continuing. `stage.py` compiles the native reader, assembles an isolated runtime in `work\dist` and checks the models. The installer requests administrator approval, copies the app to `C:\Program Files\TingYu`, creates shortcuts and registers the automatic `TingYuASR` service. Initial model loading can take about a minute.
 
 Windows starts the inference service at boot. The service loads models without opening a microphone. After sign-in, a tray app handles the shortcut and microphone. Dictation is disabled on the sign-in and lock screens. Check the service with `Get-Service TingYuASR`. From the repository root, run `.\检查服务.ps1` to see the active inference devices and loading status.
 

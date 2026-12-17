@@ -29,28 +29,12 @@ Interrupted downloads remain in `%LOCALAPPDATA%\TingYuSetup\1.0.0`. Check free s
 1. Open **听屿** from the desktop or the Windows tray. In **设置** (Settings), choose **麦克风** (Microphone) and wait for the local engine to finish loading.
 2. Open Notepad and put the caret where the text should go. Hold **Ctrl + Win**. You can use either Windows key.
 3. The orange ring means the device is opening. Start speaking when the waveform turns green and **可以说话了** appears. For example, try “用 Python 读取这个 JSON 文件” and then an English sentence.
-4. Release either key to stop capture. The preview may change while you speak. The v1.0.0 installer inserts completed phrases and requires the original field to stay focused.
+4. Pause briefly between phrases. The preview may change while you speak. Only completed phrases are inserted. Release either key to stop capture.
 5. To review the result before pasting, turn off automatic insertion or use **按住听写** on the main screen. You can copy the result manually.
 
-You can hold the shortcut across several phrases or press it again while the previous utterance is still being decoded. Each hold has its own audio timeline and its own history entry if history is enabled.
+You can hold the shortcut across several phrases or press it again while the previous utterance is still being decoded. Each hold has its own audio timeline. The app delivers the completed text in order. If focus leaves the original control, automatic insertion stops to help prevent text from appearing in the wrong place.
 
 Closing the main window leaves the app in the tray. Open it again from the desktop shortcut or tray icon. Change **全局快捷键** if another app also uses Ctrl + Win. The floating indicator follows the light or dark appearance of the foreground window. You can adjust **悬浮窗透明度** between 0% and 85%. While the indicator is visible, the app samples the brightness of a few points in the foreground window. It does not store screenshots.
-
-## Live typing
-
-Live typing is on by default in current source builds. The v1.0.0 installer predates this feature. Click the destination before holding the shortcut. Under **设置 → 听写** (Settings → Dictation), switch off **边说边写** (Live typing) for completed phrases only. Turn off **自动输入** (Automatic insertion) to review and copy everything yourself.
-
-| Situation | What happens |
-| --- | --- |
-| The editor exposes the caret and text range | TingYu types a draft and revises the changed ending. If you started with text selected, it waits for a completed phrase before replacing the selection. |
-| The editor only allows appending | TingYu can append the portion shared by consecutive previews. Short utterances may wait for a final result. A conflicting final stops insertion. |
-| Consecutive presses | Updates follow spoken order while the same field stays focused. After switching fields, press the shortcut again to start a new dictation. |
-| You switch windows or text fields | When TingYu detects that the original field has lost focus, it stops automatic insertion for that press. Existing drafts stay in place. No further text goes to either field, even if you switch back. Release the shortcut and copy the final result from **听写台**. This also applies when live typing is off. |
-| The field closes, you move the caret or edit the draft, or verification fails | When TingYu detects the change, it stops and leaves existing text in place. Use **复制全文** (Copy full result) on **听写台** (Dictation). Check for a partial draft and select it before pasting to avoid duplication. |
-
-The copy queue holds the 30 most recent pending results in memory, oldest first. Choose **忽略** (Dismiss) to skip one. Locking Windows, clearing dictation history or exiting clears the queue. Your normal history setting still applies separately.
-
-Drafts are real edits. Some applications search, sync or save on every change. For sensitive content, consider turning off automatic insertion. Wait for the final result before editing or sending. TingYu does not press Enter or change the clipboard during automatic insertion. Password fields, read-only areas and some custom, remote or elevated editors may block input.
 
 ## Missing beginnings or slow microphones
 
@@ -141,7 +125,7 @@ Windows starts **TingYuASR** as LocalService in Session 0 at boot. The service p
 | --- | --- |
 | Engine still loading | Wait for first-time model compilation. Run `Get-Service TingYuASR` or `.\检查服务.ps1` from the source directory. |
 | No NPU preview | Check Intel drivers and the active device reported by the service. CPU fallback can be slower. |
-| Missing or incomplete output | Check **听写台** for a pending result and copy it manually if needed. See [Live typing](#live-typing). |
+| No output in an editor | Keep focus in the original text box. Some elevated, custom or remote controls block simulated input. Copy the text manually if needed. |
 | Desktop icon seems inactive | Look for an open modal dialog. The shortcut normally restores the existing window and keeps one tray instance. |
 | Build failed | Check Python 3.12 x64, the pinned dependencies and MSVC x64 with the Windows SDK. Verify all assets before running `stage.py` again. |
 

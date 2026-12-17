@@ -19,7 +19,6 @@ import frontend
 import ipc
 import language
 import learning_ui
-import live_input
 import memory
 import observer
 import stream
@@ -31,7 +30,7 @@ import numpy as np
 
 def main():
     for module in (app, desktop, benchmark, engine, frontend, language, learning_ui, memory,
-                   live_input, observer, ipc, stream, ui):
+                   observer, ipc, stream, ui):
         assert Path(module.__file__).parent == ROOT, module.__file__
     assert Path(sys.executable).resolve().parent == ROOT / "runtime"
     for filename, digest in json.loads(Path(sys.argv[2]).read_text(encoding="utf8")).items():
@@ -43,11 +42,6 @@ def main():
                             capture_output=True, timeout=8, creationflags=subprocess.CREATE_NO_WINDOW, check=True)
     assert result.stdout.splitlines() == [b"END 1", b"OK", b"OK"],result.stdout
     print("Native reader pipe works, invalid target refused.")
-    assert live_input.WRITER == ROOT / "TingYuInput.exe"
-    result = subprocess.run([str(live_input.WRITER)], input=b"BIND 0 0 0 0 0 0 0 0 0 0 0\n",
-                            capture_output=True, timeout=8, creationflags=subprocess.CREATE_NO_WINDOW, check=True)
-    assert result.stdout.splitlines() == [b"STOP CLOSED"],result.stdout
-    print("Native writer pipe works, invalid target refused.")
     assert language.warmup() and frontend.network()
     qt = QApplication([])
     qt.setQuitOnLastWindowClosed(False)
