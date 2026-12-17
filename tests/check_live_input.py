@@ -157,12 +157,15 @@ def exercise(exe, render, service=False):
                 assert w.grab().save(str(folder/"settings.png"))
                 w._go(0)
             press(first)
+            original=c.serial
             speak("今天的天器")
             wait(lambda:read(first)[0]=="今天的天器","first visible draft")
             first.cmd("NEXT")
             focus=None
             speak("今天的天气不错")
-            wait(lambda:read(first)==("今天的天气不错","",False),"background revision")
+            wait(lambda:w.editor.toPlainText()=="今天的天气不错","preview in dictation window")
+            wait(lambda:original in c.delivery.stopped,"native focus loss not detected")
+            assert read(first)==("今天的天器","",False)
             assert not c.memory.history and c.session and not waiting.is_set()
             final="今天的天气不错。"
             release()
@@ -171,14 +174,16 @@ def exercise(exe, render, service=False):
             speak("另一条")
             wait(lambda:read(second)[0]=="另一条","unrelated field waited for previous final")
             allow.set()
-            wait(lambda:read(first)[0]==final,"first final")
-            assert read(first)==(final,"",False) and read(second)==("另一条","",True)
+            wait(lambda:original in w.pending_copy,"manual recovery for first final")
+            assert w.pending_copy[original][0]==final
+            assert read(first)==("今天的天器","",False) and read(second)==("另一条","",True)
             final="另一条消息。"
             release()
             done()
-            assert read(second)[0]==final and not w.pending_copy
+            assert read(second)[0]==final and list(w.pending_copy)==[original]
             assert c.memory.history[:2]==["另一条消息。","今天的天气不错。"]
-            print("Two revisions before release, second target while first final blocked, exact finals.")
+            w.clear_pending_copy()
+            print("Native focus loss froze the draft. An independent new hold received its own final only.")
 
             first.cmd("FOCUS")
             first.edit(0,100,"")
@@ -285,8 +290,47 @@ def exercise(exe, render, service=False):
             w.clear_pending_copy()
             print("Unbound press never acquired a destination later.")
 
+            # The key-down snapshot can become stale before Qt dispatches it.
+            old=target(first)
+            focus=target(second)
+            c.delivery.bind(-1,old,True,True)
+            assert c.delivery.stopped.get(-1)=="FOCUS" and not c.delivery.channels
+            c.delivery.finish(-1,"仅手动复制")
+            assert w.pending_copy.pop(-1)[0]=="仅手动复制"
+            w.clear_pending_copy()
+            # Simulate a focus change immediately before an enqueued edit. Do
+            # not depend on another 60 ms polling interval to prevent the write.
+            focus=target(first)
+            c.delivery.bind(-2,focus,True,True)
+            wait(lambda:c.delivery.active[-2][0].mode,"foreground bind")
+            c.delivery.watch.stop()
+            focus=target(second)
+            c.delivery.preview(-2,"不应写入")
+            assert c.delivery.stopped.get(-2)=="FOCUS" and not c.delivery.channels
+            c.delivery.finish(-2,"仅手动复制")
+            assert w.pending_copy[-2][0]=="仅手动复制"
+            assert read(first)[0]=="" and read(second)[0]=="开头，原句"
+            w.clear_pending_copy()
+            print("Stale binds and changes between focus polls fail closed.")
+
             w.live.click()
             assert not c.memory.settings["live_insert"]
+            allow.clear()
+            waiting.clear()
+            press(first)
+            speak("待定稿")
+            final="离开原窗口后仅可复制。"
+            release()
+            wait(waiting.is_set,"final-only decode barrier")
+            focus=target(second)
+            wait(lambda:not c.delivery.channels,"native window switch during decode")
+            focus=target(first)
+            allow.set()
+            done()
+            assert read(first)[0]=="" and read(second)[0]=="开头，原句"
+            assert w.pending_copy[c.serial][0]==final
+            w.clear_pending_copy()
+            print("Final-only delivery stayed stopped after changing windows and switching back.")
             press(first)
             speak("不写预览")
             wait(lambda:w.editor.toPlainText()=="不写预览","preview off")

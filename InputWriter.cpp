@@ -1,4 +1,4 @@
-// One dictation destination per process. No clipboard, window activation, hooks,
+// One foreground dictation destination per process. No clipboard, window activation, hooks,
 // document traversal or text on the command line. Replies are status codes only.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
@@ -161,6 +161,7 @@ struct Destination {
                IsWindowEnabled(control) && IsWindowVisible(control);
     }
     bool foreground() const {
+        if (IsIconic(window)) return false;
 #ifndef TINGYU_INPUT_FIXTURE
         if (GetForegroundWindow()!=window) return false;
 #endif
@@ -228,6 +229,7 @@ struct Destination {
         window=reinterpret_cast<HWND>(root);
         control=reinterpret_cast<HWND>(child);
         if (!alive()) return "STOP CLOSED";
+        if (!foreground()) return "STOP FOCUS";
         native = direct==1;
 #ifndef TINGYU_INPUT_FIXTURE
         if (native!=nativeClass(control)) return "STOP UNSAFE";
@@ -262,6 +264,7 @@ struct Destination {
             reversible=bool(anchor);
             selected=anchor && !collapsed(anchor);
         }
+        if (!foreground()) return "STOP FOCUS";
         return string("READY ")+(native ? (reversible ? "EDIT":"PLAIN") :
                                   (reversible ? "RANGE":"STABLE"))+(selected ? " SELECTED":"");
     }
@@ -273,7 +276,7 @@ struct Destination {
         return query(control,WM_GETTEXT,buf.size(),reinterpret_cast<LPARAM>(buf.data()),n) &&
                n==owned.size() && owned.compare(0,n,buf.data(),n)==0;
     }
-    string directWrite(size_t erase, const wstring& check, const wstring& add) {
+    string writeNative(size_t erase, const wstring& check, const wstring& add) {
         if (!writable() || !cursor.matches(control) || erase>cursor.lo ||
             (erase && (!reversible || cursor.lo!=cursor.hi))) return "STOP CHANGED";
         if (started && reversible && !check.empty()) {
@@ -288,9 +291,13 @@ struct Destination {
         Cursor span=cursor;
         if (erase) {
             span.lo -= DWORD(erase);
+            if (!foreground()) return "STOP FOCUS";
             if (!query(control,EM_SETSEL,span.lo,span.hi,unused) || !span.matches(control))
                 return "STOP CHANGED";
         }
+        // Unlike keyboard input, edit messages can reach an unfocused HWND.
+        // Selection and verification above can themselves trigger focus changes.
+        if (!foreground()) return "STOP FOCUS";
         if (!query(control,EM_REPLACESEL,TRUE,reinterpret_cast<LPARAM>(add.c_str()),unused))
             return "STOP REFUSED";
         cursor.length=span.length-(span.hi-span.lo)+add.size();
@@ -445,7 +452,8 @@ struct Destination {
         if (!(in >> erase >> expected >> value) || !decode(expected,check) || !decode(value,add) ||
             erase>check.size() || (erase && !started)) return "STOP INVALID";
         if (!alive()) return "STOP CLOSED";
-        return native ? directWrite(erase,check,add) : focusedWrite(erase,check,add);
+        if (!foreground()) return "STOP FOCUS";
+        return native ? writeNative(erase,check,add) : focusedWrite(erase,check,add);
     }
 };
 

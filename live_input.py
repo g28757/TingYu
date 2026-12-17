@@ -1,4 +1,4 @@
-"""Send coalesced revisions to one verified input, independently of ASR completion.
+"""Send coalesced revisions only while the original editor retains focus.
 
 The Windows helper owns the binding. The GUI owns utterance order and the last
 acknowledged string. Losing a binding is terminal. Never retry a possibly
@@ -167,6 +167,10 @@ class Channel(QObject):
     def request(self, command):
         if self.closed:
             return
+        # A final, a deferred edit or a bind can arrive between focus polls.
+        if desktop.focus_target()!=self.target:
+            self.stop("FOCUS")
+            return
         # Slow rich-text providers can acknowledge selection and insertion
         # separately. Only the isolated helper waits. Capture never stalls.
         self.timer.start(6400 if command.startswith("WRITE ") else 2500)
@@ -278,7 +282,7 @@ class Channel(QObject):
 
 
 class Delivery(QObject):
-    """Each press binds once. Independent windows never block one another."""
+    """Each press binds once. Losing focus permanently ends that hold's writes."""
     changed = Signal()
 
     def __init__(self,parent,can_send,committed,manual,*,writer=None):
@@ -294,7 +298,11 @@ class Delivery(QObject):
         self.watch.timeout.connect(self.check_focus)
 
     def bind(self,number,target,hotkey,live):
-        self.attach(target,Turn(number,live,hotkey))
+        turn=Turn(number,live,hotkey)
+        if self.check_focus()!=target:
+            self.reject(turn,"FOCUS")
+            return
+        self.attach(target,turn)
 
     def finishing(self):
         """Closed holds whose last edit has not yet been acknowledged."""
@@ -350,7 +358,7 @@ class Delivery(QObject):
             channel.open()
         else:
             channel.flush()
-        if channel.cursor is None and not channel.closed:
+        if not channel.closed:
             self.watch.start()
 
     def reject(self,turn,reason):
@@ -362,10 +370,11 @@ class Delivery(QObject):
     def check_focus(self):
         foreground=desktop.focus_target()
         for channel in list(self.channels.values()):
-            if channel.cursor is None and channel.target!=foreground:
+            if channel.target!=foreground:
                 channel.stop("FOCUS")
             elif channel.cursor is None and time.monotonic()-channel.checked>=.15:
                 channel.probe()
+        return foreground
 
     def preview(self,number,text,protected=False):
         if number in self.active:
@@ -399,7 +408,7 @@ class Delivery(QObject):
     def detach(self,channel,reason):
         if self.channels.get(channel.target) is channel:
             self.channels.pop(channel.target)
-        if not any(ch.cursor is None for ch in self.channels.values()):
+        if not self.channels:
             self.watch.stop()
         acknowledged=channel.sent
         for turn in channel.turns:

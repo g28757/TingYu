@@ -44,8 +44,8 @@ Live typing is on by default in current source builds. The v1.0.0 installer pred
 | --- | --- |
 | The editor exposes the caret and text range | TingYu types a draft and revises the changed ending. If you started with text selected, it waits for a completed phrase before replacing the selection. |
 | The editor only allows appending | TingYu can append the portion shared by consecutive previews. Short utterances may wait for a final result. A conflicting final stops insertion. |
-| Consecutive presses | Updates to the same field follow spoken order. A new press in a different field can be processed independently. |
-| You switch windows or fields on a page | Compatible Windows text controls can receive targeted updates in the background. Browsers and other foreground-only editors stop receiving text once TingYu detects a focus change. Returning to the field does not resume that hold. TingYu does not switch windows for you. |
+| Consecutive presses | Updates follow spoken order while the same field stays focused. After switching fields, press the shortcut again to start a new dictation. |
+| You switch windows or text fields | When TingYu detects that the original field has lost focus, it stops automatic insertion for that press. Existing drafts stay in place. No further text goes to either field, even if you switch back. Release the shortcut and copy the final result from **听写台**. This also applies when live typing is off. |
 | The field closes, you move the caret or edit the draft, or verification fails | When TingYu detects the change, it stops and leaves existing text in place. Use **复制全文** (Copy full result) on **听写台** (Dictation). Check for a partial draft and select it before pasting to avoid duplication. |
 
 The copy queue holds the 30 most recent pending results in memory, oldest first. Choose **忽略** (Dismiss) to skip one. Locking Windows, clearing dictation history or exiting clears the queue. Your normal history setting still applies separately.

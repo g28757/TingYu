@@ -35,6 +35,7 @@ async function run(){
  try {
    const r=await fetch('/state',{method:'POST',body:JSON.stringify(state)});
    const key=await r.text();
+   if(key==='done') return;
    if(key && key!==previous){
       document.getElementById(key).focus(); previous=key;
    }
@@ -65,7 +66,10 @@ class Page(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         self.server.data=json.loads(self.rfile.read(min(2048,int(self.headers["Content-Length"]))))
-        self.reply(self.server.key.encode("ascii"))
+        key=self.server.key
+        self.reply(key.encode("ascii"))
+        if key=="done":
+            self.server.finished.set()
 
 
 def wait(check,step,timeout=5):
@@ -83,6 +87,7 @@ def browser(app,force):
         server.data={}
         server.origin="http://127.0.0.1:"+str(server.server_port)
         server.key="input"
+        server.finished=threading.Event()
         thread=threading.Thread(target=server.serve_forever,daemon=True)
         thread.start()
         args=[app,"--user-data-dir="+str(folder),"--no-first-run","--no-default-browser-check",
@@ -108,6 +113,9 @@ def browser(app,force):
             yield server,hwnd
         finally:
             if proc.poll() is None:
+                # Finish polling before closing the local page.
+                server.key="done"
+                server.finished.wait(1)
                 for hwnd in windows():
                     gui.PostMessage(hwnd,win32con.WM_CLOSE,0,0)
                 try:
@@ -209,6 +217,15 @@ def exercise(exe,app,force):
                 until(lambda:not delivery.channels and server.data["right"]=="另一个。同一个。","overlap final")
                 assert len(pending)==1 and server.data["left"]=="第一句"
                 print("Two fields sharing one HWND, overlap, ordered revisions and manual recovery OK.",flush=True)
+                delivery.bind(4,target,True,False)
+                until(lambda:4 in delivery.active and delivery.active[4][0].mode,"final-only binding")
+                focus("left")
+                until(lambda:4 in delivery.stopped,"focus change during recognition")
+                focus("right")
+                delivery.finish(4,"完整定稿。")
+                assert pending[-1][:2]==(4,"完整定稿。") and not delivery.channels
+                assert server.data["left"]=="第一句" and server.data["right"]=="另一个。同一个。"
+                print("Switching away and back did not resume insertion for the previous press.",flush=True)
             finally:
                 delivery.shutdown()
                 app.processEvents()

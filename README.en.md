@@ -4,7 +4,7 @@
 
 TingYu is a local dictation app for Windows 11. It recognizes Mandarin, English and speech that switches between both languages. Focus a text field, hold **Ctrl + Win**, wait for the green waveform, speak and release. You can start another dictation while the previous one is still being processed.
 
-**Current source builds support [live typing](docs/guide.en.md#live-typing)**. TingYu remembers the field selected at the start of each press. In supported editors it types a draft as you speak and revises the changed part as results arrive. If it cannot safely write back after a focus change, it keeps the complete result in **听写台** (Dictation) for you to copy. The v1.0.0 installer below still inserts completed phrases.
+**Current source builds support [live typing](docs/guide.en.md#live-typing)**. TingYu types and revises a draft only while the field selected at the start of the press stays focused. Switching windows or fields ends automatic insertion for that press. The complete result stays in **听写台** (Dictation) for you to copy. The v1.0.0 installer below still inserts completed phrases.
 
 **Download for Windows 11 x64** · [GitHub installer](https://github.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe) · [Gitee installer](https://gitee.com/g28757/TingYu/releases/download/v1.0.0/TingYu-1.0.0-Setup-x64.exe) · [Installation and removal guide](docs/guide.en.md)
 
@@ -27,7 +27,7 @@ This installer is unsigned. Compare its SHA-256 digest with the one on the [GitH
 3. Try “请帮我检查 Python 项目里的 API 配置” or “Check the API settings in my Python project.” Release either key to stop recording. Let the text settle before editing or sending. TingYu never presses Enter to submit a message.
 4. To correct a word, select it on **听写台** (Dictation), choose **标记纠错** (Mark an error) and confirm the intended spelling. Review or undo learned corrections under **个人学习** (Personal learning).
 
-The microphone stays closed between presses. Words spoken before the device starts delivering audio cannot be recovered. With a slow Bluetooth microphone, hold the shortcut across several sentences and let natural pauses separate them. When using the v1.0.0 installer, keep the original input field focused.
+The microphone stays closed between presses. Words spoken before the device starts delivering audio cannot be recovered. With a slow Bluetooth microphone, hold the shortcut across several sentences and let natural pauses separate them. Keep the original field focused until the text is final.
 
 > **Available in source builds only.** If your Bluetooth microphone starts slowly, enable [内置麦补开头](docs/guide.en.md#optional-built-in-microphone-for-the-first-words) under **设置 → 听写** (Settings → Dictation). The built-in array can capture the first words while Bluetooth starts, then hand over automatically. This can pick up more background sound. The option is off by default and is absent from the v1.0.0 installer.
 

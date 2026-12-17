@@ -1292,7 +1292,7 @@ class Window(QMainWindow):
         option(audio, "edit", "语气辅助标点", "结合中文句意和句尾升调进一步复核问号", self.prosody)
         divider(audio)
         self.auto = Switch("自动输入", lambda on: self._change("auto_insert", on))
-        option(audio, "send", "自动输入", "只写入开始听写时的输入框。失焦后无法安全写入时，留在听写台。", self.auto)
+        option(audio, "send", "自动输入", "离开原输入框即停止写入，完整结果可在听写台复制。", self.auto)
         divider(audio)
         self.live = Switch("边说边写", lambda on: self._change("live_insert", on))
         option(audio, "edit", "边说边写", "先写入草稿，定稿时修正。部分输入框只支持追加稳定文字。", self.live)
@@ -1541,7 +1541,7 @@ class Window(QMainWindow):
         elif not self.available:
             hint = "本地引擎暂未就绪"
         elif self.settings["auto_insert"] and self.settings.get("live_insert"):
-            hint = "按住快捷键，看到绿色声波后开口，文字会写入原输入框"
+            hint = "按住快捷键，看到绿色声波后开口。请保持原输入框的焦点"
         elif self.settings["auto_insert"]:
             hint = "按住快捷键，等麦克风就绪后说话，松开即可输入"
         else:
